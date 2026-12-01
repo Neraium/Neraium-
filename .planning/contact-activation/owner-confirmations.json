@@ -24,7 +24,7 @@
     "mailbox_deletion_owner": "Craig",
     "forwarding_and_additional_copies_inventory_complete": false,
     "public_activation_authorized_after_all_required_checks": true,
-    "public_privacy_sha256": "ad2ca1b1d4073aca46e762637f52fe66885cf93521d5c5ce30ef57f3b66e9de0",
+    "public_privacy_sha256": "12241732e4da2438b44a95d3a35147a3daaca976f65221bcc2f6d5500bf65b06",
     "public_privacy_wording_basis": "Implements the existing owner-approved policy; disclosure of providers and policy scope; no assertion that unknown additional copies are absent.",
     "copy_inventory_waiver": {
       "authorized": true,

@@ -103,8 +103,16 @@ test('Cloudflare preview preserves legacy links, redirects, and security headers
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Let’s get you back on track.');
   await expect(page.locator('link[rel="canonical"]')).toHaveCount(0);
   const headers = (await request.get('/')).headers();
-  expect(headers['content-security-policy']).toContain("frame-ancestors 'none'");
-  expect(headers['content-security-policy']).toContain('https://challenges.cloudflare.com');
+  const policy = headers['content-security-policy'];
+  expect(policy).toContain("frame-ancestors 'none'");
+  expect(policy).not.toContain('https://challenges.cloudflare.com');
+  const evaluationPolicy = (await request.get('/contact?tier=essential')).headers()['content-security-policy'];
+  expect(evaluationPolicy).toBe(policy
+    .replace("frame-ancestors 'none';", "frame-ancestors 'none'; frame-src https://challenges.cloudflare.com;")
+    .replace("script-src 'self';", "script-src 'self' https://challenges.cloudflare.com;"));
+  for (const route of ['/platform', '/pricing', '/privacy', '/missing/nested']) {
+    expect((await request.get(route)).headers()['content-security-policy']).toBe(policy);
+  }
   expect(headers['strict-transport-security']).toContain('includeSubDomains');
   expect(headers['x-content-type-options']).toBe('nosniff');
   expect(headers['x-frame-options']).toBe('DENY');

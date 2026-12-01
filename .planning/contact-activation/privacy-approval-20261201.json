@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "recorded_at": "2026-12-01T12:17:21.213650+00:00",
+  "source": "Explicit approval in the current conversation",
+  "file": "privacy.html",
+  "bytes": 6946,
+  "commit": "c1f824982f918824ee12fae0654a879ac2ec1ee0",
+  "approved_sha256": "12241732e4da2438b44a95d3a35147a3daaca976f65221bcc2f6d5500bf65b06",
+  "previous_approved_sha256": "ad2ca1b1d4073aca46e762637f52fe66885cf93521d5c5ce30ef57f3b66e9de0",
+  "authorization_text": "I approve the exact revised privacy notice from commit c1f824982f918824ee12fae0654a879ac2ec1ee0, SHA-256 12241732e4da2438b44a95d3a35147a3daaca976f65221bcc2f6d5500bf65b06.",
+  "source_build_commit_byte_identical": true,
+  "authorizes_push": false,
+  "authorizes_deployment": false,
+  "fresh_human_contact_verification_completed": false
+}

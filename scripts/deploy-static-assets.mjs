@@ -98,15 +98,17 @@ async function liveCode() {
   return {entrypoint,modules,hashes,sha256:fingerprint({entrypoint,hashes})};
 }
 
-async function capture() {
+export async function capture({ requireContact = true } = {}) {
   const inspected=await inspectProductionConfiguration();
   hold(!inspected.disabled && inspected.current.vars.CONTACT_ENABLED==='true' && inspected.current.vars.CONTACT_RETENTION_APPROVED==='true','asset mode cannot activate or disable intake');
   const deployed=inspected.deployments.deployments[0];
   hold(deployed?.versions?.length===1 && deployed.versions[0].percentage===100,'mixed or missing production deployment');
   const versionId=deployed.versions[0].version_id;
-  const [version,latest,code,contactResponse]=await Promise.all([request(root+'/versions/'+versionId),request(root+'/versions?per_page=1'),liveCode(),fetch('https://neraium.com/api/contact-config',{cache:'no-store'})]);
-  const contact=await contactResponse.json();
-  hold(contactResponse.ok && contact.enabled===true && contact.siteKey===inspected.current.vars.TURNSTILE_SITE_KEY,'live contact configuration differs');
+  const [version,latest,code,contactResponse]=await Promise.all([request(root+'/versions/'+versionId),request(root+'/versions?per_page=1'),liveCode(),requireContact ? fetch('https://neraium.com/api/contact-config',{cache:'no-store'}) : undefined]);
+  if (requireContact) {
+    const contact=await contactResponse.json();
+    hold(contactResponse.ok && contact.enabled===true && contact.siteKey===inspected.current.vars.TURNSTILE_SITE_KEY,'live contact configuration differs');
+  }
   hold(version.resources.script.etag && version.resources.script_runtime.assets && version.resources.bindings,'complete deployed version unavailable');
   const state={deployment_id:deployed.id,version_id:versionId,latest_version_id:latest.items?.[0]?.id,code_sha256:code.sha256,modules:code.hashes,entrypoint:code.entrypoint,controls_sha256:fingerprint(controls(version)),settings_sha256:settingsFingerprint(inspected.settings),infrastructure_sha256:fingerprint(inspected.infrastructure),asset_routing:assetRouting(version.resources.script_runtime.assets)};
   return {state,version,code};
@@ -136,7 +138,7 @@ async function readPlan(path) {
   return {...plan,plan_sha256};
 }
 
-async function uploadAssets(assets) {
+export async function uploadAssets(assets) {
   const session=await request(root+'/assets-upload-session',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({manifest:assets.manifest})});
   hold(typeof session.jwt==='string' && Array.isArray(session.buckets),'asset upload session unavailable');
   if(!session.buckets.length)return session.jwt;

@@ -5,7 +5,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { pathToFileURL } from 'node:url';
 import { subject } from '../verification/contact/subject-identity.mjs';
 const digest=value=>createHash('sha256').update(value).digest('hex');
-const approvedPrivacy='ad2ca1b1d4073aca46e762637f52fe66885cf93521d5c5ce30ef57f3b66e9de0';
+const approvedPrivacy='12241732e4da2438b44a95d3a35147a3daaca976f65221bcc2f6d5500bf65b06';
 const requireValue=(ok,message)=>{if(!ok)throw Error('Isolated verifier review held: '+message);};
 export function validateIsolatedConfig(config,production,{deploymentCandidate=false,configuredInputs=false}={}){
   const top=['$schema','name','main','compatibility_date','workers_dev','preview_urls','vars','ratelimits','durable_objects','migrations','secrets','observability','account_id'];
