@@ -1,5 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
+const port = Number(process.env.NERAIUM_TEST_PORT || 4179);
+const baseURL = `http://127.0.0.1:${port}`;
 const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || process.env.CHROME_BIN || undefined;
 
 export default defineConfig({
@@ -13,15 +15,15 @@ export default defineConfig({
   ],
   outputDir: 'test-results',
   use: {
-    baseURL: 'http://127.0.0.1:4179',
+    baseURL,
     browserName: 'chromium',
     colorScheme: 'light',
     launchOptions: executablePath ? { executablePath } : undefined,
     trace: 'on-first-retry',
   },
   webServer: {
-    command: 'npm run preview -- --port 4179 --ip 127.0.0.1',
-    url: 'http://127.0.0.1:4179/',
+    command: `npm run preview -- --port ${port} --ip 127.0.0.1`,
+    url: baseURL,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
   },

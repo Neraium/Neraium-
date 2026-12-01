@@ -3,19 +3,44 @@ import { readFile, writeFile, readdir, lstat } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
 import { pathToFileURL } from 'node:url';
-const roots = ['.well-known','_headers','_redirects','404.html','applications.html','water-wastewater.html','hospitality.html','infrastructure.html','assets/images','assets/fonts','company.html','contact.html','evidence.html','favicon.ico','index.html','methodology.html','operator-brief.html','pilot.html','platform.html','privacy.html','robots.txt','scripts.js','security.html','site.webmanifest','sitemap.xml','styles.css','technical.html'];
+const roots = [
+  '.well-known',
+  '_headers',
+  '_redirects',
+  '404.html',
+  'applications.html',
+  'assets/fonts',
+  'assets/images/founder-headshot-480.webp',
+  'assets/images/neraium-app-192.png',
+  'assets/images/neraium-app-512.png',
+  'assets/images/neraium-intelligence-social.png',
+  'company.html',
+  'contact.html',
+  'favicon.ico',
+  'index.html',
+  'methodology.html',
+  'platform.html',
+  'pricing.html',
+  'privacy.html',
+  'robots.txt',
+  'scripts.js',
+  'security.html',
+  'site.webmanifest',
+  'sitemap.xml',
+  'styles.css',
+];
 async function safePath(path) {
   const parts = path.split('/');
   for (let n=1;n<=parts.length;n++) assert(!(await lstat(parts.slice(0,n).join('/'))).isSymbolicLink(), 'Asset symlink refused.');
 }
-async function files(path, omitPreview = false, directories = []) {
+async function files(path, directories = []) {
   await safePath(path);
   const stat = await lstat(path);
-  if (stat.isFile()) return omitPreview && ['neraium-brand-preview.png','neraium-social.jpg','neraium-social-horizontal.png'].includes(path.split('/').at(-1)) ? [] : [path];
+  if (stat.isFile()) return [path];
   assert(stat.isDirectory(), 'Unexpected asset type.');
   directories.push(path);
   const result=[];
-  for(const entry of await readdir(path)) result.push(...await files(`${path}/${entry}`,omitPreview,directories));
+  for(const entry of await readdir(path)) result.push(...await files(`${path}/${entry}`,directories));
   return result;
 }
 export async function reuseBuiltAssets({ refreshMetadata = false } = {}) {
@@ -24,8 +49,8 @@ export async function reuseBuiltAssets({ refreshMetadata = false } = {}) {
   assert(manifest, 'Build manifest unavailable; refuse reuse.');
   assert.deepEqual([...manifest.matchAll(/'([^']+)'/g)].map(m=>m[1]),roots,'Build allowlist changed; refuse reuse.');
   const sourceFiles=[],sourceDirectories=[],outputDirectories=[];
-  for(const root of roots) sourceFiles.push(...await files(root,true,sourceDirectories));
-  const outputFiles=(await files('dist',false,outputDirectories)).map(path=>path.slice('dist/'.length));
+  for(const root of roots) sourceFiles.push(...await files(root,sourceDirectories));
+  const outputFiles=(await files('dist',outputDirectories)).map(path=>path.slice('dist/'.length));
   assert.deepEqual([...outputFiles].sort(),[...sourceFiles,'release.json'].sort(),'Missing or unexpected built asset.');
   const expectedDirectories=new Set(sourceDirectories);
   for(const path of [...sourceDirectories,...sourceFiles]) {

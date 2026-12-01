@@ -10,20 +10,18 @@ const publicAssets = [
   '_redirects',
   '404.html',
   'applications.html',
-  'water-wastewater.html',
-  'hospitality.html',
-  'infrastructure.html',
-  'assets/images',
   'assets/fonts',
+  'assets/images/founder-headshot-480.webp',
+  'assets/images/neraium-app-192.png',
+  'assets/images/neraium-app-512.png',
+  'assets/images/neraium-intelligence-social.png',
   'company.html',
   'contact.html',
-  'evidence.html',
   'favicon.ico',
   'index.html',
   'methodology.html',
-  'operator-brief.html',
-  'pilot.html',
   'platform.html',
+  'pricing.html',
   'privacy.html',
   'robots.txt',
   'scripts.js',
@@ -31,9 +29,7 @@ const publicAssets = [
   'site.webmanifest',
   'sitemap.xml',
   'styles.css',
-  'technical.html',
 ];
-const imageDir = path.join('assets', 'images');
 const imageExtensions = new Set(['.jpg', '.jpeg', '.png', '.webp', '.svg']);
 const imageSignatures = {
   '.jpg': (buffer) => buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff,
@@ -66,6 +62,7 @@ function collectReferencedImages(text) {
   const refs = new Set();
   const patterns = [
     /<img\b[^>]*\bsrc=["']([^"']+)["']/gi,
+    /<link\b[^>]*\bhref=["']([^"']+)["']/gi,
     /<img\b[^>]*\bsrcset=["']([^"']+)["']/gi,
     /<meta\b[^>]*(?:property|name)=["'](?:og:image|twitter:image)["'][^>]*\bcontent=["']([^"']+)["']/gi,
     /url\(["']?([^"')]+)["']?\)/gi,
@@ -91,15 +88,11 @@ for (const asset of publicAssets) {
   assertSafeAssetPath(asset);
   if (!existsSync(asset)) throw new Error(`Expected public asset is missing: ${asset}`);
   await assertNoSymlinks(asset);
-  await cp(asset, path.join(outputDir, asset), {
-    recursive: true,
-    // Retain obsolete social graphics in source history, outside the public package.
-    filter: (source) => !['neraium-brand-preview.png', 'neraium-social.jpg', 'neraium-social-horizontal.png'].includes(path.basename(source)),
-  });
+  await cp(asset, path.join(outputDir, asset), { recursive: true });
 }
 
 const referencedImages = new Set();
-for (const file of ['404.html', 'applications.html', 'water-wastewater.html', 'hospitality.html', 'infrastructure.html', 'company.html', 'contact.html', 'evidence.html', 'index.html', 'methodology.html', 'operator-brief.html', 'pilot.html', 'platform.html', 'privacy.html', 'security.html', 'site.webmanifest', 'styles.css', 'technical.html']) {
+for (const file of publicAssets.filter(asset => /\.(html|css|webmanifest)$/.test(asset))) {
   const text = await readFile(file, 'utf8');
   for (const ref of collectReferencedImages(text)) referencedImages.add(ref);
 }

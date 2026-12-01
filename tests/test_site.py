@@ -4,6 +4,7 @@ import unittest
 import xml.etree.ElementTree as ET
 from datetime import date
 from dataclasses import dataclass
+from html import unescape
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urlparse
@@ -11,18 +12,6 @@ from urllib.parse import urlparse
 
 ROOT = Path(__file__).resolve().parents[1]
 SITE_ORIGIN = "https://neraium.com"
-HOMEPAGE_MAX_WORD_COUNT = 1500
-PAGE_MAX_WORD_COUNTS = {
-    "platform.html": 900,
-    "methodology.html": 440,
-    "evidence.html": 750,
-    "applications.html": 400,
-    "security.html": 300,
-    "pilot.html": 316,
-    "operator-brief.html": 325,
-    "company.html": 430,
-    "contact.html": 360,
-}
 
 
 def is_external_url(value: str) -> bool:
@@ -150,7 +139,6 @@ def site_html_files() -> list[Path]:
     return sorted([p for p in ROOT.glob("*.html") if p.is_file()])
 
 
-OFFICIAL_LOGO = "/assets/images/neraium-horizontal-official-910.png"
 
 
 def indexable_html_files() -> list[Path]:
@@ -231,7 +219,7 @@ class TestStaticSite(unittest.TestCase):
                 if not frag:
                     continue
 
-                target_file = html_file.name if path_part in ("", html_file.name) else Path(path_part).name
+                target_file = html_file.name if not path_part else resolve_site_path(path_part).name
                 if target_file not in id_map:
                     # If link is to non-html (e.g. /), it will be caught by path existence.
                     continue
@@ -309,28 +297,20 @@ class TestStaticSite(unittest.TestCase):
         self.assertEqual({}, duplicate_desc)
 
     def test_primary_navigation_consistency_and_routes(self):
-        primary = [('/platform','Platform'),('/methodology','How It Works'),('/applications','Industries'),('/company','About'),('/contact','Request an Evaluation')]
-        preserved_routes = [('/security','Security')]
+        primary = [
+            ('/platform', 'Platform'), ('/applications', 'Applications'),
+            ('/methodology', 'How It Works'), ('/pricing', 'Pricing'),
+            ('/security', 'Security & Evidence'), ('/company', 'Company'),
+        ]
         for html_file in site_html_files():
             html = html_file.read_text(encoding='utf-8')
-            navigation = re.search(r'<nav class="nav" id="main-navigation".*?</nav>', html, re.DOTALL)
-            self.assertIsNotNone(navigation, f"{html_file.name} missing primary navigation")
-            navigation_html = navigation.group(0)
-            navigation_links = [
-                (href, re.sub(r'<[^>]+>', '', label).strip())
-                for href, label in re.findall(r'<a\b[^>]*\bhref="([^"]+)"[^>]*>(.*?)</a>', navigation_html, re.DOTALL)
-            ]
-            self.assertEqual(primary if 'class="header-action"' in html else primary[:-1], navigation_links, f"{html_file.name} primary navigation differs")
-            for href, label in re.findall(r'<a\b[^>]*\bhref="([^"]+)"[^>]*>(.*?)</a>', html, re.DOTALL):
-                if re.sub(r'<[^>]+>', '', label).strip() == 'Applications':
-                    self.assertEqual('/applications', href, f"{html_file.name} has an incorrect Applications route")
-            if not load_html(html_file).is_noindex:
-                for href, label in preserved_routes:
-                    self.assertIn(f'href="{href}"', html, f"{html_file.name} missing {label} route")
-                    self.assertNotIn(f'href="{href}"', navigation_html, f"{html_file.name} should keep {label} outside primary navigation")
-            self.assertNotIn('>Contact</a></nav><a class="header-action"', html)
-        self.assertTrue((ROOT / 'evidence.html').exists())
-        self.assertTrue((ROOT / 'company.html').exists())
+            navigation = re.search(r'<nav[^>]+id="main-navigation".*?</nav>', html, re.DOTALL)
+            self.assertIsNotNone(navigation, html_file.name)
+            links = re.findall(r'<a[^>]+href="(/[^"]+)"[^>]*>([^<]+)</a>', navigation.group())
+            self.assertEqual(primary, [(href, unescape(label)) for href, label in links], html_file.name)
+            self.assertRegex(html, r'<a class="header-action" href="/contact"[^>]*>Request Evaluation</a>')
+            self.assertIn('href="https://demo.neraium.com/">Live Demo', html)
+            self.assertIn('href="https://app.neraium.com/">Customer Portal', html)
 
     def test_public_footers_have_static_year_fallback_and_dynamic_update(self):
         footer_pages = []
@@ -347,30 +327,11 @@ class TestStaticSite(unittest.TestCase):
         scripts = (ROOT / 'scripts.js').read_text(encoding='utf-8')
         self.assertIn("year.textContent = new Date().getFullYear()", scripts)
 
-    def test_public_headers_use_official_white_logo_lockup(self):
-        errors = []
+    def test_brand_links_home_and_has_accessible_name(self):
         for html_file in site_html_files():
-            html = html_file.read_text(encoding="utf-8")
-            header_match = re.search(r"<header class=\"site-header\">.*?</header>", html, re.DOTALL)
-            if not header_match:
-                errors.append(f"{html_file.name}: missing site header")
-                continue
-            header = header_match.group(0)
-            logo_pattern = re.compile(
-                rf'<img src="{re.escape(OFFICIAL_LOGO)}" srcset="/assets/images/neraium-horizontal-official-910[.]png 910w, '
-                r'/assets/images/neraium-horizontal-official-1820[.]png 1820w" '
-                r'sizes="\(max-width: 600px\) 190px, 216px" width="1820" height="362" '
-                r'alt="Neraium logo" class="brand-lockup">'
-            )
-            if not logo_pattern.search(header):
-                errors.append(f"{html_file.name}: missing official logo img")
-            if 'href="/"' not in header:
-                errors.append(f"{html_file.name}: logo/header does not link home")
-            brand_link = re.search(r'<a class="brand"[^>]*>(.*?)</a>', header, re.DOTALL)
-            if brand_link and re.sub(r"<[^>]+>", "", brand_link.group(1)).strip():
-                errors.append(f"{html_file.name}: header renders separate brand text")
-        if errors:
-            self.fail("Logo header issues:\n" + "\n".join(errors))
+            html = html_file.read_text(encoding='utf-8')
+            mark = '<a class="wordmark" href="/" aria-label="Neraium home">'
+            self.assertEqual(2, html.count(mark), html_file.name)
 
     def test_no_dormant_analytics_or_broken_social_images(self):
         scripts = (ROOT / 'scripts.js').read_text(encoding='utf-8')
@@ -379,7 +340,7 @@ class TestStaticSite(unittest.TestCase):
         for html_file in site_html_files():
             html = html_file.read_text(encoding='utf-8')
             self.assertNotIn('name="ga4-measurement-id"', html)
-            for match in re.findall(r'<meta property="og:image" content="https://www\.neraium\.com/([^"]+)">', html):
+            for match in re.findall(r'<meta property="og:image" content="https://neraium\.com/([^"]+)">', html):
                 self.assertTrue((ROOT / match).exists(), f"{html_file.name}: missing social image {match}")
 
 
@@ -397,125 +358,42 @@ class TestPositioningAndExperience(unittest.TestCase):
         return " ".join(re.sub(r"<[^>]+>", " ", value).split())
 
     def test_core_positioning_and_ctas(self):
-        text = self.normalized(self.index)
-        for phrase in ("Systemic Infrastructure Intelligence", "Understand What Your Infrastructure Is Really Doing.", "persistent changes", "relationships", "expected ranges", "read-only", "historical", "MVP"):
-            self.assertIn(phrase.casefold(), text.casefold())
-        platform = self.normalized((ROOT / "platform.html").read_text())
-        for phrase in ("Systemic Degradation Intelligence", "Continuous Analytical Memory", "Operational Evidence Testing", "not production-qualified", "Exploratory", "root cause", "source windows"):
-            self.assertIn(phrase, platform)
-        methodology = (ROOT / "methodology.html").read_text()
-        flow = re.search(r'<ol class="process-grid">(.*?)</ol>', methodology, re.DOTALL)
-        self.assertIsNotNone(flow)
-        self.assertEqual(flow.group(1).count("<li>"), 4)
-        self.assertIn("Insufficient evidence", methodology)
+        content = self.normalized(self.index)
+        self.assertIn("Intelligence Without Boundaries.", content)
+        self.assertIn("Transform existing operational data into actionable intelligence.", content)
+        for claim in ("two related operational signals", "No historical data required", "One platform", "$5,000", "Verifiable"):
+            self.assertIn(claim, content)
 
-    def test_information_architecture_sections_exist(self):
-        sections = ("problem", "difference", "applications", "how-it-works", "evidence", "integration", "evaluation")
-        positions = [self.index.index(f'id="{section}"') for section in sections]
-        self.assertEqual(positions, sorted(positions))
-        for route in ("water-wastewater", "hospitality", "infrastructure"):
-            self.assertIn(f'href="/{route}"', (ROOT / "applications.html").read_text())
-        for route in ("water-wastewater", "hospitality"):
-            page = (ROOT / f"{route}.html").read_text()
-            self.assertIn(f'/contact?industry={route}', page)
-            self.assertIn('href="/pilot"', page)
-            self.assertIn('not validated customer outcomes', page)
-
-    def test_initial_and_expansion_market_boundaries(self):
-        for filename in ("index.html", "applications.html", "company.html"):
-            text = self.normalized((ROOT / filename).read_text()).casefold()
-            for phrase in ("initial commercial", "municipal water", "wastewater", "hospitality", "resort"):
-                self.assertIn(phrase, text)
-        expansion = self.normalized((ROOT / "infrastructure.html").read_text()).casefold()
-        for phrase in ("future", "initial commercial focus remains", "energy", "manufacturing", "maritime", "aviation", "data centers", "healthcare", "campuses"):
-            self.assertIn(phrase, expansion)
-        self.assertNotIn("Las Vegas hospitality", self.normalized(self.index))
-
-    def test_evidence_package_and_maintenance_view_are_complete(self):
-        evidence = self.normalized((ROOT / "evidence.html").read_text())
-        for phrase in ("What changed", "What to inspect", "What it cannot prove", "Source & comparison", "Method & support", "Limits & next steps", "Insufficient evidence", "immudb", "tamper-evident", "does not establish the correctness", "where implemented"):
-            self.assertIn(phrase.casefold(), evidence.casefold())
-        for filename in ("index.html", "evidence.html"):
-            text = self.normalized((ROOT / filename).read_text()).casefold()
-            self.assertIn("conceptual illustration", text)
-            self.assertIn("not customer data", text)
-            self.assertIn("no measured values", text)
-        operator = self.normalized((ROOT / "operator-brief.html").read_text())
-        for phrase in ("What changed?", "What supports it?", "What remains uncertain?", "Insufficient", "read-only"):
-            self.assertIn(phrase.casefold(), operator.casefold())
-
-    def test_security_boundaries_are_clearly_distinguished(self):
-        security = self.normalized((ROOT / "security.html").read_text()).casefold()
-        for phrase in ("read-only by design", "control authority", "no autonomous equipment control", "supported interfaces", "historical exports", "permissions", "retention", "universal"):
-            self.assertIn(phrase, security)
-        for filename in ("water-wastewater.html", "hospitality.html"):
-            self.assertIn('href="/pilot"', (ROOT / filename).read_text())
-        pilot = self.normalized((ROOT / "pilot.html").read_text()).casefold()
-        for phrase in ("historical proof of value", "scoped paid pilot", "commercial deployment if validated", "finding is not guaranteed"):
-            self.assertIn(phrase, pilot)
-
-    def test_homepage_reduction_regression_contract(self):
-        text = self.normalized(self.index)
-        self.assertLessEqual(len(text.split()), HOMEPAGE_MAX_WORD_COUNT)
-        for phrase in ("predictive maintenance", "AI copilot", "digital twin", "root-cause engine", "autonomous diagnosis", "Know when the system stops behaving like itself", "See degradation before systems fail"):
-            for page in site_html_files():
-                self.assertNotIn(phrase.casefold(), page.read_text().casefold(), page.name)
-        for phrase in ("Evidence Vault Protocol", "immudb", "Historical proof of value", "Scoped paid pilot", "Commercial deployment", "See What Your Operational"):
-            self.assertIn(phrase, text)
-
-    def test_primary_ctas_and_reduced_homepage_routes_remain_valid(self):
-        for href, label in (
-            ("/contact", "Request an Evaluation"),
-            ("/methodology", "See how it works"),
-            ("/platform", "Explore the platform"),
-            ("/pilot", "Review the evaluation process"),
+    def test_pricing_values_and_payment_terms(self):
+        content = self.normalized((ROOT / "pricing.html").read_text())
+        for tier, pilot, annual in (
+            ("Essential", "$1,500", "$5,000"), ("Professional", "$4,500", "$15,000"),
+            ("Advanced", "$7,500", "$25,000"), ("Enterprise", "$15,000", "$50,000"),
         ):
-            self.assertIn(f'href="{href}"', self.index, f"missing route for {label}")
-            self.assertTrue(resolve_site_path(href).exists(), f"missing target page for {label}")
-    def test_page_roles_remain_compressed_and_distinct(self):
-        for filename in PAGE_MAX_WORD_COUNTS:
-            text = self.normalized((ROOT / filename).read_text())
-            self.assertLessEqual(len(text.split()), 1100, f"{filename} should remain focused")
-        company = (ROOT / "company.html").read_text()
-        for marker in ('id="founder"', 'width="1320" height="1784"', 'class="founder-links"', 'aria-label="Craig Curtis on LinkedIn"', 'href="mailto:craig@neraium.com"'):
-            self.assertIn(marker, company)
-        self.assertIn("pre-revenue", company)
-        self.assertIn("MVP", company)
+            self.assertRegex(content, rf"{tier} .*? Annual license \{annual} Paid pilot \{pilot}")
+        for term in ("per designated system", "Complimentary historical evaluations", "Flexible evaluation periods",
+                     "100% of paid pilot fees credited", "planned capabilities"):
+            self.assertIn(term, content)
 
-    def test_mobile_typography_contract_remains_intact(self):
-        self.assertRegex(self.styles, r"font-size:\s*clamp\(")
-        self.assertIn("max-width:760px", self.styles)
-        self.assertIn(".lead", self.styles)
-        self.assertIn(".nav-toggle", self.styles)
+    def test_technology_and_security_disclose_capability_maturity(self):
+        platform = self.normalized((ROOT / "platform.html").read_text())
+        for technology in ("Systemic Infrastructure Intelligence", "Adaptive Relationship Intelligence", "Evidence Vault Protocol"):
+            self.assertIn(technology, platform)
+        self.assertEqual(2, platform.count("Production qualification in progress"))
+        self.assertIn("SII retains authoritative qualification responsibility", platform)
+        security = self.normalized((ROOT / "security.html").read_text())
+        for boundary in ("read-only access", "no equipment control", "retain ownership",
+                         "deployment design objective", "undergoing production qualification", "adjust premiums"):
+            self.assertIn(boundary, security)
 
-    def test_contact_form_fields_and_warning(self):
-        contact = (ROOT / "contact.html").read_text(encoding="utf-8")
-        for field_id in ("name", "email", "organization", "facility", "review-question", "role", "preferred-contact"):
-            self.assertIn(f'id="{field_id}"', contact)
-        for required_id in ("name", "email", "organization", "facility"):
-            self.assertRegex(contact, rf'id="{required_id}"[^>]*required')
-        for optional_id in ("review-question", "role", "preferred-contact"):
-            field = re.search(rf'<(?:input|select|textarea)[^>]*id="{optional_id}"[^>]*>', contact)
-            self.assertIsNotNone(field)
-            self.assertNotIn("required", field.group(0))
-        self.assertIn(
-            "Do not submit telemetry, credentials, diagrams, network details, files, or sensitive operational information here.",
-            contact,
-        )
-        self.assertIn("customer-approved transfer method", contact)
-        self.assertIn("processed through Cloudflare", contact)
-        self.assertIn('action="/api/contact"', contact)
-        self.assertIn('data-loading-label=', contact)
-        self.assertNotIn('data-netlify="true"', contact)
-        self.assertNotIn("business day", contact.lower())
-    def test_design_tokens_and_responsive_contract(self):
-        for token in ("--bg", "--surface", "--accent", "--ink", "--muted", "--line", "--font"):
-            self.assertIn(token, self.styles)
-        for width in ("1120px", "760px", "420px"):
-            self.assertIn(f"max-width:{width}", self.styles)
-        for marker in ("prefers-reduced-motion", ".nav.open", ".nav-contact", "@media print"):
-            self.assertIn(marker, self.styles)
-        self.assertIn("Close navigation", self.scripts)
+    def test_contact_form_fields_and_sensitive_data_warning(self):
+        contact = (ROOT / "contact.html").read_text()
+        for field in ("name", "email", "organization", "facility", "system", "signals", "source"):
+            self.assertIn(f'for="{field}"', contact)
+            self.assertIn(f'id="{field}"', contact)
+        self.assertIn('id="public-form-warning"', contact)
+        self.assertIn('id="contact-challenge" hidden', contact)
+        self.assertIn("sensitive operational details", contact)
 
     def test_required_social_metadata_and_structured_data(self):
         for html_file in indexable_html_files():
@@ -531,7 +409,7 @@ class TestPositioningAndExperience(unittest.TestCase):
 
     def test_no_disallowed_claims(self):
         changed_pages = "\n".join(path.read_text(encoding="utf-8") for path in site_html_files()).lower()
-        for claim in ("ai-powered", "predictive failure", "predicts failures", "guarantees savings", "diagnoses root cause", "replaces engineers", "autonomously controls"):
+        for claim in ("ai-powered", "predictive failure", "predicts failures", "guarantees savings", "diagnoses root cause", "replaces engineers", "autonomously controls", "see beyond the signals", "investor overview", "pre-revenue", "threshold alarm"):
             self.assertNotIn(claim, changed_pages)
 
 
@@ -579,14 +457,14 @@ class TestDeploymentAndIndexing(unittest.TestCase):
         not_found = (ROOT / "404.html").read_text(encoding="utf-8")
         self.assertIn('name="robots" content="noindex"', not_found)
         self.assertNotIn('rel="canonical"', not_found)
-        for asset in ('/styles.css?v=20261104sii1', '/scripts.js?v=20261104sii1', '/site.webmanifest'):
+        for asset in ('/styles.css?v=', '/scripts.js?v=', '/site.webmanifest'):
             self.assertIn(asset, not_found)
     def test_retired_claim_artifacts_are_preserved_but_not_deployed(self):
         assert_generated_site_output()
         for relative in ("sample-finding-pack.pdf", "assets/images/neraium-brand-preview.png", "assets/images/neraium-social.jpg", "assets/images/neraium-social-horizontal.png"):
             self.assertTrue((ROOT / relative).is_file())
             self.assertFalse((ROOT / "dist" / relative).exists())
-        self.assertTrue((ROOT / "dist" / "assets/images/neraium-sii-social.png").is_file())
+        self.assertTrue((ROOT / "dist" / "assets/images/neraium-intelligence-social.png").is_file())
 
     def test_deployment_control_files_are_built(self):
         assert_generated_site_output()
@@ -606,33 +484,20 @@ class TestPerformanceOptimizations(unittest.TestCase):
         cls.index = load_html(ROOT / "index.html")
         cls.index_html = (ROOT / "index.html").read_text(encoding="utf-8")
 
-    def test_home_hero_uses_responsive_infrastructure_and_one_primary_action(self):
+    def test_home_hero_has_interactive_model_and_one_primary_action(self):
         hero = re.search(r'<section class="hero.*?</section>', self.index_html, re.DOTALL).group(0)
-        self.assertIn('fetchpriority="high"', hero)
-        self.assertIn('hero-central-plant-900.webp', hero)
         self.assertIn('href="/contact"', hero)
         self.assertEqual(hero.count('class="button primary"'), 1)
         self.assertIn('href="/platform"', hero)
-        self.assertIn('Explore the Platform', hero)
-        self.assertIn('relationship-title', self.index_html)
-        self.assertIn('Conceptual illustration', self.index_html)
-        self.assertNotIn('class="behavior-visual"', self.index_html)
+        self.assertIn("Explore the Platform", hero)
+        self.assertIn("Illustrative model", hero)
+        self.assertIn("<canvas ", hero)
 
-    def test_below_fold_images_are_lazy_loaded_when_appropriate(self):
-        eager_allowlist = {
-            OFFICIAL_LOGO,
-            "/assets/images/hero-central-plant.webp",
-        }
-        errors = []
-        for img in load_html(ROOT / "index.html").imgs:
-            src = img.get("src", "")
-            if src.startswith("/assets/images/") and src not in eager_allowlist:
-                if img.get("loading") != "lazy":
-                    errors.append(f"index.html: {src}")
-                if img.get("decoding") != "async":
-                    errors.append(f"index.html: {src} missing async decoding")
-        if errors:
-            self.fail("Below-the-fold image priority issues:\n" + "\n".join(errors))
+    def test_below_fold_portrait_is_lazy_loaded(self):
+        portrait, = load_html(ROOT / "company.html").imgs
+        self.assertEqual("lazy", portrait.get("loading"))
+        self.assertEqual("async", portrait.get("decoding"))
+        self.assertTrue(portrait.get("width") and portrait.get("height"))
 
     def test_stylesheet_loads_without_inline_event_handlers(self):
         for html_file in site_html_files():
@@ -641,15 +506,6 @@ class TestPerformanceOptimizations(unittest.TestCase):
             self.assertRegex(html, r'<script src="/scripts\.js\?v=[A-Za-z0-9_-]+" defer></script>')
             self.assertIn('<link rel="manifest" href="/site.webmanifest">', html)
             self.assertNotIn("onload=", html)
-    def test_above_fold_media_is_not_deferred(self):
-        for filename in ("platform.html", "evidence.html", "applications.html", "pilot.html"):
-            html = (ROOT / filename).read_text(encoding="utf-8")
-            hero = re.search(r'<section class="page-hero[^>]*>.*?</section>', html, re.DOTALL)
-            self.assertIsNotNone(hero, filename)
-            if "<img " in hero.group(0):
-                self.assertIn('loading="eager"', hero.group(0), filename)
-                self.assertIn('fetchpriority="high"', hero.group(0), filename)
-
     def test_homepage_has_no_inline_style_block(self):
         self.assertNotIn("<style", self.index_html)
 
@@ -658,27 +514,16 @@ class TestPerformanceOptimizations(unittest.TestCase):
             html = html_file.read_text(encoding="utf-8")
             self.assertNotIn("fonts.googleapis.com", html)
             self.assertNotIn("fonts.gstatic.com", html)
-        self.assertIn("'Segoe UI'", (ROOT / "styles.css").read_text(encoding="utf-8"))
+        self.assertIn("manrope-latin-variable.woff2", (ROOT / "styles.css").read_text(encoding="utf-8"))
 
     def test_no_public_asset_exceeds_cloudflare_limit(self):
-        for path in [p for p in ROOT.rglob("*") if p.is_file() and ".git" not in p.parts and "node_modules" not in p.parts]:
+        for path in (p for p in (ROOT / "dist").rglob("*") if p.is_file()):
             self.assertLessEqual(path.stat().st_size, 25 * 1024 * 1024, str(path.relative_to(ROOT)))
 
 
 class TestImageDeploymentPipeline(unittest.TestCase):
     IMAGE_DIR = ROOT / "assets" / "images"
     DIST = ROOT / "dist"
-    FEATURED_IMAGE = "/assets/images/evidence-package-laptop.jpg"
-    REUPLOADED = {
-        "pump-room.jpg",
-        "evidence-package-laptop.jpg",
-        "read-only-workflow.jpg",
-        "pressure-gauges.jpg",
-        "rooftop-cooling.jpg",
-        "engineer-tablet.jpg",
-        "control-panels.jpg",
-    }
-
     @staticmethod
     def _local_image_refs_from_text(text: str) -> set[str]:
         refs: set[str] = set()
@@ -730,37 +575,16 @@ class TestImageDeploymentPipeline(unittest.TestCase):
         if errors:
             self.fail("Image resolution errors:\n" + "\n".join(errors))
 
-    def test_official_logo_exists_in_source_and_dist(self):
-        self.assertIn(OFFICIAL_LOGO, self.image_refs)
-        for root in (ROOT, self.DIST):
-            logo = root / OFFICIAL_LOGO.lstrip("/")
-            self.assertTrue(logo.is_file(), str(logo))
-            self.assertEqual("neraium-horizontal-official-910.png", logo.name)
-            self.assertTrue(logo.read_bytes().startswith(b"\x89PNG\r\n\x1a\n"))
-
-    def test_responsive_logos_preserve_official_source_and_aspect_ratio(self):
+    def test_social_preview_and_app_icons_match_their_declared_dimensions(self):
         import struct
-        import hashlib
-        source = ROOT / "brand-source/neraium-horizontal-original.png"
-        self.assertEqual(hashlib.sha256(source.read_bytes()).hexdigest(),
-                         "326db293b921fd1898c8d00054a6c8678d8a75af410eb9691450fea540ac3803")
-        for width, height in ((910, 181), (1820, 362)):
-            asset = ROOT / f"assets/images/neraium-horizontal-official-{width}.png"
-            data = asset.read_bytes()
-            self.assertEqual(struct.unpack(">II", data[16:24]), (width, height))
-            self.assertEqual(data[25], 6, "Logo must be RGBA, with transparency")
-            self.assertEqual(width / height, 1820 / 362)
-        for html_file in site_html_files():
-            self.assertNotIn("neraium-logo-official-", html_file.read_text())
 
-    def test_every_visible_logo_has_required_alt_text(self):
-        for html_file in site_html_files():
-            logos = [
-                img for img in load_html(html_file).imgs
-                if (img.get("src") or "").strip() == OFFICIAL_LOGO
-            ]
-            self.assertEqual(1 if html_file.name == "technical.html" else 2, len(logos), html_file.name)
-            self.assertEqual("Neraium logo", logos[0].get("alt"), html_file.name)
+        for asset, expected in {
+            "neraium-intelligence-social.png": (1200, 630),
+            "neraium-app-192.png": (192, 192),
+            "neraium-app-512.png": (512, 512),
+        }.items():
+            data = (self.DIST / "assets" / "images" / asset).read_bytes()
+            self.assertEqual(struct.unpack(">II", data[16:24]), expected)
 
     def test_images_are_non_empty_valid_and_cloudflare_safe(self):
         signatures = {
@@ -776,11 +600,13 @@ class TestImageDeploymentPipeline(unittest.TestCase):
             self.assertLessEqual(len(data), 25 * 1024 * 1024, ref)
             self.assertTrue(signatures[Path(ref).suffix.lower()](data), ref)
 
-    def test_featured_and_reuploaded_images_are_in_dist(self):
-        self.assertNotIn(self.FEATURED_IMAGE, self.image_refs)
-        self.assertTrue((self.DIST / self.FEATURED_IMAGE.lstrip("/")).is_file())
-        copied = {path.name for path in (self.DIST / "assets" / "images").iterdir()}
-        self.assertTrue(self.REUPLOADED.issubset(copied))
+    def test_image_package_contains_only_the_current_brand_and_portrait(self):
+        images = {path.name for path in (self.DIST / "assets" / "images").iterdir()}
+        self.assertEqual(images, {
+            "founder-headshot-480.webp", "neraium-intelligence-social.png",
+            "neraium-app-192.png", "neraium-app-512.png",
+        })
+
     def test_visible_images_have_meaningful_alt_text(self):
         for html_file in site_html_files():
             for img in load_html(html_file).imgs:

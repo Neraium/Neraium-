@@ -1,0 +1,102 @@
+{
+  "verifiedAt": "2026-12-01T12:07:11.520Z",
+  "method": "Authenticated Cloudflare GET only",
+  "deploymentId": "cd929c56-3c0a-4ab9-ab52-1aea5a274a4d",
+  "rollbackVersion": "f752ca3d-178a-4a33-9153-e440c97d84f3",
+  "latestVersion": "f752ca3d-178a-4a33-9153-e440c97d84f3",
+  "percentage": 100,
+  "contactEnabled": true,
+  "activeConfigurationMatchesRepository": true,
+  "assetRouting": {
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page",
+    "base_path": "/",
+    "run_worker_first": [
+      "/api/*"
+    ]
+  },
+  "compatibilityAndBindingFingerprint": "a96877bc63f07c5a5c5f36013e127df232be39b03471c0ca232c27e3ae550933",
+  "settingsFingerprint": "7c7cb9f7099cd57fb9213e1d49c91d0f399bdd6b39803537f7a4479b0e18f3d9",
+  "infrastructureFingerprint": "2ec67f907011390f391582eb36d989bc700d089c0b0ae5eedff7a491fbb8c4d5",
+  "entrypoint": "index.js",
+  "modules": [
+    {
+      "name": "index.js",
+      "size": 18459,
+      "sha256": "5130e3032ebca61422e0ca5d2594bc0cb7075c61196cbdf8f45b3ec96b0d05cd"
+    }
+  ],
+  "publicEndpoints": [
+    {
+      "url": "https://neraium.com/",
+      "status": 200,
+      "sha256": "ee7be7f51290f1aca373f9149d3dee9652038a4d4cfff474a91a6b4be813553d",
+      "securityHeaders": {
+        "content-security-policy": true,
+        "strict-transport-security": true,
+        "x-content-type-options": true,
+        "x-frame-options": true
+      }
+    },
+    {
+      "url": "https://neraium.com/",
+      "status": 200,
+      "sha256": "ee7be7f51290f1aca373f9149d3dee9652038a4d4cfff474a91a6b4be813553d",
+      "securityHeaders": {
+        "content-security-policy": true,
+        "strict-transport-security": true,
+        "x-content-type-options": true,
+        "x-frame-options": true
+      }
+    },
+    {
+      "url": "https://neraium.com/contact",
+      "status": 200,
+      "sha256": "2933db49825207a16675ce8d60cc029951f4236eb92457967db281202d223194",
+      "securityHeaders": {
+        "content-security-policy": true,
+        "strict-transport-security": true,
+        "x-content-type-options": true,
+        "x-frame-options": true
+      }
+    },
+    {
+      "url": "https://neraium.com/api/contact-config",
+      "status": 200,
+      "sha256": "2c247c2946f67934615a3841f9df49b90b115e09338dfdb32d5c12381c1d2bcf",
+      "securityHeaders": {
+        "content-security-policy": false,
+        "strict-transport-security": false,
+        "x-content-type-options": true,
+        "x-frame-options": false
+      }
+    },
+    {
+      "url": "https://demo.neraium.com/",
+      "status": 200,
+      "sha256": "3a51afd27434926e23f84de1435144962898b926198d74258bc724194f012c39",
+      "securityHeaders": {
+        "content-security-policy": true,
+        "strict-transport-security": true,
+        "x-content-type-options": true,
+        "x-frame-options": true
+      }
+    },
+    {
+      "url": "https://app.neraium.com/",
+      "status": 200,
+      "sha256": "1b66b2ba3473f68815fffbc4824e8cac042d90a4c318d8c63d849a4df8e203db",
+      "securityHeaders": {
+        "content-security-policy": false,
+        "strict-transport-security": false,
+        "x-content-type-options": false,
+        "x-frame-options": false
+      }
+    }
+  ],
+  "candidate": {
+    "version": "neraium-b080a40691fe8570",
+    "canonical": "https://neraium.com",
+    "assetRevision": "20261201-intelligence"
+  }
+}

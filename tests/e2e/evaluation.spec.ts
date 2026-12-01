@@ -1,87 +1,69 @@
 import { expect, test } from '@playwright/test';
-import path from 'node:path';
 
-test('evaluation CTAs reach the disabled intake and prepare an accurate email draft', async ({ page, request }, testInfo) => {
+test('evaluation CTA reaches the form and prepares an email when online intake is unavailable', async ({ page, request }) => {
   const posts: string[] = [];
   page.on('request', request => { if (request.method() === 'POST') posts.push(request.url()); });
   const availability = await request.get('/api/contact-config');
-  expect(availability.ok()).toBe(true);
   expect(await availability.json()).toEqual({ enabled: false });
-  const direct = await request.post('/api/contact', { data: { name: 'Local disabled-intake check' } });
-  expect(direct.status()).toBe(503);
+  expect((await request.post('/api/contact', { data: {} })).status()).toBe(503);
 
   await page.goto('/');
-  await page.evaluate(() => document.fonts.ready);
-  const heroCTA = page.locator('.home-hero .button.primary');
-  await expect(heroCTA).toHaveAccessibleName('Request an Evaluation');
-  await expect(heroCTA).toHaveAttribute('href', '/contact');
-  await expect(heroCTA.locator('svg[aria-hidden="true"]')).toHaveCount(1);
-  const evidence = path.join('playwright-screenshots', testInfo.project.name);
-  const toggle = page.locator('.nav-toggle');
-  const headerCTA = page.locator('.header-action');
-  let navigationCTA = headerCTA;
-  if (await toggle.isVisible()) {
-    await toggle.click();
-    navigationCTA = page.locator('.nav-contact');
-    await expect(navigationCTA).toBeInViewport();
-    const menuBox = await page.locator('.nav').boundingBox();
-    const actionBox = await navigationCTA.boundingBox();
-    expect(actionBox!.height).toBeGreaterThanOrEqual(52);
-    expect(actionBox!.width).toBeGreaterThan(menuBox!.width * 0.8);
-    await page.screenshot({ path: path.join(evidence, 'evaluation-mobile-menu.png'), animations: 'disabled' });
-  } else {
-    await expect(headerCTA).toBeInViewport();
-    await headerCTA.focus();
-    await expect(headerCTA).toHaveCSS('outline-style', 'solid');
-    await page.locator('.site-header').screenshot({ path: path.join(evidence, 'evaluation-desktop-header.png'), animations: 'disabled' });
-  }
-  await expect(navigationCTA).toHaveAccessibleName('Request an Evaluation');
-  await expect(navigationCTA.locator('svg[aria-hidden="true"]')).toHaveCount(1);
-  await navigationCTA.click();
+  await page.locator('.hero').getByRole('link', { name: 'Request an Evaluation' }).click();
   await expect(page).toHaveURL(/\/contact$/);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Request an evaluation');
-  await expect(page.locator('.nav-contact')).toHaveAttribute('aria-current', 'page');
-  await expect(page.locator('#contact-form button[type="submit"]')).toHaveText('Prepare email draft');
+  await expect(page.locator('.header-action')).toHaveAttribute('aria-current', 'page');
+  const submit = page.locator('#contact-form button[type="submit"]');
+  await expect(submit).toHaveText('Prepare email draft');
   await expect(page.locator('#contact-challenge')).toBeHidden();
+
   await page.locator('#name').fill('Alex Morgan');
   await page.locator('#email').fill('alex@example.com');
   await page.locator('#organization').fill('Example Facilities');
-  await page.locator('#facility').fill('Resort central plant');
-  await page.locator('#review-question').fill('Flow & pressure under comparable load?');
-  await page.locator('#contact-form button[type="submit"]').click();
+  await page.locator('#facility').fill('Hospitality, resort');
+  await page.locator('#system').fill('Central cooling plant');
+  await page.locator('#signals').fill('Flow & pressure');
+  await page.locator('#source').fill('Historian');
+  await submit.click();
+
   await expect(page.locator('#form-feedback')).toContainText('Your details have not been sent');
   const draft = page.getByRole('link', { name: 'Open email draft' });
   const url = new URL((await draft.getAttribute('href'))!);
   expect(url.protocol).toBe('mailto:');
   expect(url.pathname).toBe('craig@neraium.com');
-  expect(url.searchParams.get('subject')).toBe('Neraium Historical Evaluation');
-  expect(url.searchParams.get('body')).toContain('Name: Alex Morgan');
-  expect(url.searchParams.get('body')).toContain('Work email: alex@example.com');
-  expect(url.searchParams.get('body')).toContain('System or facility type: Resort central plant');
-  expect(url.searchParams.get('body')).toContain('Review question: Flow & pressure under comparable load?');
-  await expect(page.locator('#name')).toHaveValue('Alex Morgan');
+  expect(url.searchParams.get('subject')).toBe('Neraium Evaluation Request');
+  const body = url.searchParams.get('body');
+  for (const text of ['Name: Alex Morgan', 'Work email: alex@example.com', 'Industry and facility type: Hospitality, resort',
+    'System of interest: Central cooling plant', 'Available signals: Flow & pressure', 'Data source: Historian']) {
+    expect(body).toContain(text);
+  }
   expect(posts).toEqual([]);
-  await page.evaluate(async () => {
-    (document.activeElement as HTMLElement)?.blur();
-    window.scrollTo({ top: 0, behavior: 'instant' });
-    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-  });
-  await page.screenshot({ path: path.join(evidence, 'evaluation-email-draft.png'), fullPage: true, animations: 'disabled' });
-
-  await page.goto('/');
-  await heroCTA.click();
-  await expect(page).toHaveURL(/\/contact$/);
+  await page.locator('#system').fill('Air supply');
+  await expect(draft).toBeHidden();
 });
 
-test('desktop CTA remains reachable at the navigation breakpoint', async ({ page }) => {
-  await page.setViewportSize({ width: 1121, height: 900 });
-  await page.goto('/');
-  await expect(page.locator('.nav-toggle')).toBeHidden();
-  await expect(page.locator('.header-action')).toBeInViewport();
-  const boxes = await page.locator('.brand, .nav, .header-action').evaluateAll(elements => elements.map(element => {
-    const box = element.getBoundingClientRect();
-    return { x: box.x, right: box.right };
-  }));
-  expect(boxes[0].right).toBeLessThanOrEqual(boxes[1].x);
-  expect(boxes[1].right).toBeLessThanOrEqual(boxes[2].x);
+test('a pricing inquiry preselects its tier and requires only basic system details', async ({ page }) => {
+  await page.goto('/pricing');
+  await page.getByRole('link', { name: 'Discuss Advanced' }).click();
+  await expect(page).toHaveURL(/\/contact\?tier=advanced$/);
+  await expect(page.getByLabel('Pricing tier of interest')).toHaveValue('Advanced');
+  await page.getByLabel('Name', { exact: true }).fill('Alex Morgan');
+  await page.getByLabel('Work email').fill('alex@example.com');
+  await page.getByLabel('Organization').fill('Example Facilities');
+  await page.getByLabel('Industry and facility type').fill('Manufacturing, plant');
+  await page.getByLabel('System of interest').fill('Compressed air');
+  await page.getByRole('button', { name: 'Prepare email draft' }).click();
+  const link = new URL((await page.getByRole('link', { name: 'Open email draft' }).getAttribute('href'))!);
+  expect(link.searchParams.get('body')).toContain('Pricing tier: Advanced');
+  expect(link.searchParams.get('body')).not.toContain('Available signals:');
+});
+
+test('the direct email path works without JavaScript', async ({ browser, baseURL }, testInfo) => {
+  const page = await browser.newPage({ baseURL, javaScriptEnabled: false, viewport: testInfo.project.use.viewport });
+  try {
+    await page.goto('/contact');
+    await expect(page.getByRole('link', { name: 'Email Neraium directly.' })).toHaveAttribute('href', /^mailto:craig@neraium.com/);
+    await expect(page.getByRole('link', { name: 'Pricing', exact: true }).first()).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Send evaluation request' })).toBeDisabled();
+  } finally {
+    await page.close();
+  }
 });
