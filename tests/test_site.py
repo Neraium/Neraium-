@@ -375,6 +375,15 @@ class TestPositioningAndExperience(unittest.TestCase):
                      "100% of paid pilot fees credited", "planned capabilities"):
             self.assertIn(term, content)
 
+    def test_supervised_commercial_workspace_entry(self):
+        pricing = (ROOT / "pricing.html").read_text()
+        platform = (ROOT / "platform.html").read_text()
+        self.assertIn('href="https://app.neraium.com/workspace">Open customer workspace', pricing)
+        self.assertIn('href="/contact">Request an Evaluation', pricing)
+        self.assertIn("an assessment covers safety", pricing)
+        self.assertIn('href="/pricing">Review system pricing', platform)
+        self.assertIn("without a historical dataset", platform)
+
     def test_technology_and_security_disclose_capability_maturity(self):
         platform = self.normalized((ROOT / "platform.html").read_text())
         for technology in ("Systemic Infrastructure Intelligence", "Adaptive Relationship Intelligence", "Evidence Vault Protocol"):
