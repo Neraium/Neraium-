@@ -34,11 +34,8 @@
   "homepage": "https://github.com/Neraium/Neraium-#readme",
   "devDependencies": {
     "@playwright/test": "^1.62.1",
-    "lighthouse": "^13.4.1",
+    "lighthouse": "^13.7.0",
     "playwright": "^1.62.1",
-    "wrangler": "4.149.0"
-  },
-  "overrides": {
-    "undici": "7.30.0"
+    "wrangler": "4.171.0"
   }
 }
