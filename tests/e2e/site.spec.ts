@@ -4,11 +4,11 @@ const publicPages = [
   ['/', /Intelligence\s*Without\s*Boundaries/],
   ['/platform', /Understand how your systems behave/],
   ['/applications', /One platform for physical systems/],
-  ['/methodology', /From existing data to actionable findings/],
+  ['/methodology', /From operational signals to qualified findings/],
   ['/pricing', /One intelligence platform. Clear pricing/],
   ['/security', /Operational independence. Evidence you can verify/],
   ['/company', /Intelligence Without Boundaries/],
-  ['/contact', /Start with one system/],
+  ['/contact', /Work with Neraium/],
   ['/privacy', /Privacy/],
 ] as const;
 
@@ -42,6 +42,7 @@ test('navigation exposes the customer paths and supports keyboard users', async 
   await page.goto('/');
   await page.keyboard.press('Tab');
   await expect(page.getByRole('link', { name: 'Skip to content' })).toBeFocused();
+  await expect(page.locator('.header-action')).toHaveText('Partner Inquiry');
   await expect(page.locator('.header-action')).toHaveAttribute('href', '/contact');
   const nav = page.getByRole('navigation', { name: 'Main navigation' });
   const toggle = page.getByRole('button', { name: 'Open navigation' });
@@ -54,8 +55,8 @@ test('navigation exposes the customer paths and supports keyboard users', async 
   }
   for (const name of navLinks) await expect(nav.getByRole('link', { name, exact: true })).toBeVisible();
   const access = mobile ? nav : page.getByRole('banner');
-  await expect(access.getByRole('link', { name: 'Live Demo' })).toHaveAttribute('href', 'https://demo.neraium.com/');
-  await expect(access.getByRole('link', { name: 'Customer Portal' })).toHaveAttribute('href', 'https://app.neraium.com/');
+  await expect(access.getByRole('link', { name: 'Sample Data Demo' })).toHaveAttribute('href', 'https://demo.neraium.com/');
+  await expect(access.getByRole('link', { name: 'Customer Sign In' })).toHaveAttribute('href', 'https://app.neraium.com/');
   if (mobile) {
     await page.keyboard.press('Escape');
     await expect(toggle).toBeFocused();
@@ -127,6 +128,7 @@ async function fillInquiry(page: Page) {
   await page.locator('#name').fill('Alex Morgan');
   await page.locator('#email').fill('alex@example.com');
   await page.locator('#organization').fill('Example Facilities');
+  await page.getByLabel('Your role').selectOption('Service firm');
   await page.locator('#facility').fill('Hospitality, central plant');
   await page.locator('#system').fill('Chilled-water loop');
 }
@@ -134,7 +136,7 @@ async function mockOnlineIntake(page: Page) {
   await page.route('**/api/contact-config', route => route.fulfill({ json: { enabled: true, siteKey: 'test-site-key' } }));
   await page.route('https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit', route => route.fulfill({ contentType: 'application/javascript', body: 'window.turnstile = { render: (element, options) => { window.testChallenge = options; return 1; }, reset: () => {} };' }));
   await page.goto('/contact');
-  await expect(page.locator('#contact-form button[type="submit"]')).toHaveText('Send evaluation request');
+  await expect(page.locator('#contact-form button[type="submit"]')).toHaveText('Send inquiry');
   await page.waitForFunction(() => Boolean((window as any).testChallenge));
 }
 test('online intake requires a challenge and reports accepted email delivery only after server acknowledgement', async ({ page }) => {
@@ -143,8 +145,8 @@ test('online intake requires a challenge and reports accepted email delivery onl
     posts += 1;
     expect(route.request().postDataJSON()).toEqual({
       name: 'Alex Morgan', email: 'alex@example.com', organization: 'Example Facilities',
-      facility: 'Hospitality, central plant',
-      'review-question': 'System of interest: Chilled-water loop\nAvailable signals: Flow & power\nData source: Historian',
+      role: 'Service firm', facility: 'Hospitality, central plant',
+      'review-question': 'Service or system of interest: Chilled-water loop\nAvailable signals: Flow & power\nData source: Historian',
       website: '', token: 'test-token',
     });
     return route.fulfill({ json: { accepted: true } });

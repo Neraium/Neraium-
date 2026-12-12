@@ -308,9 +308,20 @@ class TestStaticSite(unittest.TestCase):
             self.assertIsNotNone(navigation, html_file.name)
             links = re.findall(r'<a[^>]+href="(/[^"]+)"[^>]*>([^<]+)</a>', navigation.group())
             self.assertEqual(primary, [(href, unescape(label)) for href, label in links], html_file.name)
-            self.assertRegex(html, r'<a class="header-action" href="/contact"[^>]*>Request Evaluation</a>')
-            self.assertIn('href="https://demo.neraium.com/">Live Demo', html)
-            self.assertIn('href="https://app.neraium.com/">Customer Portal', html)
+            self.assertRegex(html, r'<a class="header-action" href="/contact"[^>]*>Partner Inquiry</a>')
+            self.assertIn('href="https://demo.neraium.com/">Sample Data Demo', html)
+            self.assertIn('href="https://app.neraium.com/">Customer Sign In', html)
+
+    def test_public_acquisition_links_use_partner_inquiry(self):
+        for html_file in site_html_files():
+            html = html_file.read_text(encoding="utf-8")
+            self.assertNotRegex(html, r'href="[^"]*/(?:register|signup|sign-up|checkout)(?:[/?#"]|$)')
+            for target, label in re.findall(r'<a[^>]+href="(https://app\.neraium\.com/[^"]*)"[^>]*>([^<]+)</a>', html):
+                self.assertIn(target, {"https://app.neraium.com/", "https://app.neraium.com/workspace"})
+                self.assertIn(label, {"Customer Sign In", "Sign in to customer workspace"})
+        contact = (ROOT / "contact.html").read_text()
+        self.assertIn("specialized subcontractors and service firms", contact)
+        self.assertIn('>Facility operator</option>', contact)
 
     def test_public_footers_have_static_year_fallback_and_dynamic_update(self):
         footer_pages = []
@@ -360,7 +371,14 @@ class TestPositioningAndExperience(unittest.TestCase):
     def test_core_positioning_and_ctas(self):
         content = self.normalized(self.index)
         self.assertIn("Intelligence Without Boundaries.", content)
-        self.assertIn("Transform existing operational data into actionable intelligence.", content)
+        self.assertIn("read-only access", content)
+        self.assertIn("limited instrumentation", content)
+        self.assertIn("data centers and irrigation", content)
+        self.assertIn("mechanical, electrical, controls and industrial service contractors", content)
+        self.assertIn("Historical evaluations are complimentary", content)
+        methodology = self.normalized((ROOT / "methodology.html").read_text())
+        self.assertIn("without a live connection", methodology)
+        self.assertIn("An absence of findings does not establish system health", methodology)
         for claim in ("two related operational signals", "No historical data required", "One platform", "$5,000", "Verifiable"):
             self.assertIn(claim, content)
 
@@ -372,14 +390,14 @@ class TestPositioningAndExperience(unittest.TestCase):
         ):
             self.assertRegex(content, rf"{tier} .*? Annual license \{annual} Paid pilot \{pilot}")
         for term in ("per designated system", "Complimentary historical evaluations", "Flexible evaluation periods",
-                     "100% of paid pilot fees credited", "planned capabilities"):
+                     "100% of paid pilot fees credited", "Tier-specific evidence qualification remains in development"):
             self.assertIn(term, content)
 
     def test_supervised_commercial_workspace_entry(self):
         pricing = (ROOT / "pricing.html").read_text()
         platform = (ROOT / "platform.html").read_text()
-        self.assertIn('href="https://app.neraium.com/workspace">Open customer workspace', pricing)
-        self.assertIn('href="/contact">Request an Evaluation', pricing)
+        self.assertIn('href="https://app.neraium.com/workspace">Sign in to customer workspace', pricing)
+        self.assertIn('href="/contact">Discuss a Partnership', pricing)
         self.assertIn("an assessment covers safety", pricing)
         self.assertIn('href="/pricing">Review system pricing', platform)
         self.assertIn("without a historical dataset", platform)
@@ -397,7 +415,7 @@ class TestPositioningAndExperience(unittest.TestCase):
 
     def test_contact_form_fields_and_sensitive_data_warning(self):
         contact = (ROOT / "contact.html").read_text()
-        for field in ("name", "email", "organization", "facility", "system", "signals", "source"):
+        for field in ("name", "email", "organization", "role", "facility", "system", "signals", "source"):
             self.assertIn(f'for="{field}"', contact)
             self.assertIn(f'id="{field}"', contact)
         self.assertIn('id="public-form-warning"', contact)

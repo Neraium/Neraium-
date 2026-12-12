@@ -53,6 +53,18 @@ test('success follows provider acceptance and keeps destination server-owned', a
   assert.equal(sent.length, 1); assert.equal(sent[0].to, env.CONTACT_TO); assert.equal(sent[0].replyTo, valid.email);
   assert.match(sent[0].text, /Treatment plant/); assert.equal(response.headers.get('cache-control'), 'no-store');
 });
+test('partner audience and scoped interest reach the existing delivery address', async () => {
+  const { env, sent, verify } = fixture();
+  const response = await handleContact(request({
+    ...valid, role: 'Specialized subcontractor',
+    'review-question': 'Service or system of interest: Compressed air maintenance',
+  }), env, verify);
+  assert.equal(response.status, 200);
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].to, env.CONTACT_TO);
+  assert.match(sent[0].text, /role: Specialized subcontractor/);
+  assert.match(sent[0].text, /review-question: Service or system of interest: Compressed air maintenance/);
+});
 for (const [name, data] of [
   ['missing field', { ...valid, name: ' ' }], ['oversized field', { ...valid, organization: 'a'.repeat(161) }],
   ['email injection', { ...valid, email: 'a@example.com\r\nBcc: victim@example.com' }],

@@ -42,3 +42,11 @@ test('customer asset release requires approval of the exact commit, manifest and
     assert.throws(() => verifyApproval(plan, { ...approval, [key]: undefined }), /authorization missing or mismatched/);
   }
 });
+
+test('partner-led asset release requires the already-serving contact exception and holds on drift', () => {
+  const preserve = { preserveContact: true };
+  assert.deepEqual(verifyPolicy(candidate, candidate, preserve), { standard, contact: scoped });
+  assert.throws(() => verifyPolicy(live, candidate, preserve), /unexpected overrides/);
+  assert.throws(() => verifyPolicy(candidate.replace('/contact', '/contact*'), candidate, preserve), /unexpected overrides/);
+  assert.throws(() => verifyPolicy(candidate, candidate.replace('DENY', 'SAMEORIGIN'), preserve), /security policy differs/);
+});

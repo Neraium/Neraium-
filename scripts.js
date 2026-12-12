@@ -290,7 +290,7 @@
         return;
       }
       online = true;
-      button.textContent = 'Send evaluation request';
+      button.textContent = 'Send inquiry';
       document.getElementById('intake-description').textContent = 'Send a business inquiry directly to Neraium.';
       document.getElementById('form-transparency').firstChild.textContent = 'Your inquiry is processed through Cloudflare and sent to Neraium by email. See our ';
       const challenge = document.getElementById('contact-challenge');
@@ -331,7 +331,7 @@
     if (form.getAttribute('aria-busy') === 'true') return;
     if (!form.reportValidity()) return;
     const value = (id) => document.getElementById(id)?.value.trim() || '';
-    const data = Object.fromEntries(['name', 'email', 'organization', 'facility'].map(key => [key, value(key)]));
+    const data = Object.fromEntries(['name', 'email', 'organization', 'role', 'facility'].map(key => [key, value(key)]));
     const system = value('system');
     if (![...Object.values(data), system].every(Boolean)) {
       showStatus('error', 'Please complete the required fields.');
@@ -346,7 +346,7 @@
       return;
     }
     const details = [
-      ['System of interest', system],
+      ['Service or system of interest', system],
       ['Available signals', value('signals')],
       ['Data source', value('source')],
       ['Pricing tier', value('tier')],
@@ -358,6 +358,7 @@
         `Name: ${data.name}`,
         `Work email: ${data.email}`,
         `Organization: ${data.organization}`,
+        `Role: ${data.role}`,
         `Industry and facility type: ${data.facility}`,
         ...details,
       ].join('\r\n');
@@ -365,7 +366,7 @@
       const draft = document.createElement('a');
       draft.className = 'button secondary prepared-email-link';
       draft.textContent = 'Open email draft';
-      draft.href = `mailto:craig@neraium.com?subject=${encodeURIComponent('Neraium Evaluation Request')}&body=${encodeURIComponent(body)}`;
+      draft.href = `mailto:craig@neraium.com?subject=${encodeURIComponent('Neraium Partner Inquiry')}&body=${encodeURIComponent(body)}`;
       feedback.appendChild(draft);
       return;
     }
@@ -403,7 +404,7 @@
         throw error;
       }
       console.info(JSON.stringify({ event: 'contact_frontend_diagnostic', diagnosticId: response.headers.get('X-Contact-Diagnostic-Id') || diagnosticId, stage: 'acceptance_contract', category: 'accepted_for_delivery', responseStatus: response.status }));
-      showStatus('success', 'Your request was accepted for email delivery. Watch your inbox for a follow-up about your system and evaluation scope.');
+      showStatus('success', 'Your request was accepted for email delivery. Watch your inbox for a follow-up about fit and next steps.');
       form.reset();
       if (Object.hasOwn(tiers, tier)) document.getElementById('tier').value = tiers[tier];
     } catch (error) {
@@ -418,7 +419,7 @@
       token = '';
       form.removeAttribute('aria-busy');
       button.disabled = false;
-      button.textContent = online ? 'Send evaluation request' : 'Prepare email draft';
+      button.textContent = online ? 'Send inquiry' : 'Prepare email draft';
       if (online && window.turnstile && widget !== undefined) {
         try { window.turnstile.reset(widget); } catch {
           useEmailDraft();

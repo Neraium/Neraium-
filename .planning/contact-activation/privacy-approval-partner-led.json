@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "approved": true,
+  "recorded_at": "2026-12-12T00:28:44.354Z",
+  "source": "Explicit approval in the current conversation",
+  "file": "privacy.html",
+  "bytes": 6976,
+  "approved_sha256": "495f6b3e739b2f6ecad46889d92f61cf2c4731407f6341fba03de2013980ca7d",
+  "authorization_text": "I explicitly approve the revised privacy.html with SHA-256:\n\n495f6b3e739b2f6ecad46889d92f61cf2c4731407f6341fba03de2013980ca7d\n\nThis approval covers the addition of inquiry role and service or system of interest to the disclosed fields, with the existing delivery and 90-day mailbox retention language unchanged.",
+  "authorizes_deployment": false
+}

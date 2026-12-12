@@ -1,4 +1,4 @@
-// Assets-only release for the separately approved customer site successor.
+// Assets-only releases for separately approved customer site revisions.
 // The legacy pinned publisher and the runtime-deployment gate retain their own policies.
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
@@ -17,6 +17,10 @@ const privacyRecord = '.planning/contact-activation/privacy-approval-20261201.js
 const ownerRecord = '.planning/contact-activation/owner-confirmations.json';
 const origin = 'https://neraium.com';
 const schema = 'neraium.customer-static-release.v1';
+const partnerLedSchema = 'neraium.partner-led-static-release.v1';
+const partnerLedBase = '6553a6a0d18d094d42afa5d556c6b24eb65a57ce';
+const partnerLedPrivacySha = '495f6b3e739b2f6ecad46889d92f61cf2c4731407f6341fba03de2013980ca7d';
+const partnerLedPrivacyRecord = '.planning/contact-activation/privacy-approval-partner-led.json';
 const hold = (ok, message) => { if (!ok) throw Error('Customer asset release held: ' + message); };
 const sha = value => createHash('sha256').update(value).digest('hex');
 const git = (...args) => execFileSync('git', args, { stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 32 * 1024 * 1024 });
@@ -44,17 +48,38 @@ async function filesUnder(directory) {
   return paths.sort();
 }
 
-async function packageAssets(head) {
+export function verifyPartnerPrivacy(privacy, approval) {
+  hold(approval?.schema === 1 && approval.approved === true && approval.file === 'privacy.html' &&
+    approval.bytes === privacy.length && approval.approved_sha256 === partnerLedPrivacySha &&
+    sha(privacy) === partnerLedPrivacySha && typeof approval.authorization_text === 'string' &&
+    approval.authorization_text.trim().length > 0, 'recorded exact partner-led Privacy approval differs');
+}
+
+async function packageAssets(head, releaseSchema) {
   hold(revision() === head && !git('status', '--porcelain', '--untracked-files=no').length, 'reviewed checkout must be clean');
-  hold(!git('diff', '--name-only', reviewBase, head, '--', 'worker', 'wrangler.jsonc', '.github', 'scripts/deploy-production.mjs', 'scripts/check-cloudflare-config.mjs', 'scripts/contact-activation-gates.mjs', 'scripts/contact-maintenance-gates.mjs', '_redirects', 'privacy.html').length,
+  const partnerLed = releaseSchema === partnerLedSchema;
+  const base = partnerLed ? partnerLedBase : reviewBase;
+  const protectedPaths = ['worker', 'wrangler.jsonc', '.github', 'scripts/deploy-production.mjs',
+    'scripts/check-cloudflare-config.mjs', 'scripts/contact-activation-gates.mjs', 'scripts/contact-maintenance-gates.mjs', '_redirects'];
+  protectedPaths.push(...(partnerLed
+    ? ['_headers', 'scripts/build-static-site.mjs', 'scripts/deploy-static-assets.mjs', 'scripts/reuse-built-assets.mjs', privacyRecord, ownerRecord]
+    : ['privacy.html']));
+  if (partnerLed) git('merge-base', '--is-ancestor', partnerLedBase, head);
+  hold(!git('diff', '--name-only', base, head, '--', ...protectedPaths).length,
     'candidate differs from reviewed content or protected runtime controls');
   await reuseBuiltAssets();
-  const [approval, owner] = await Promise.all([readJson(privacyRecord), readJson(ownerRecord)]);
   const privacy = sourceBytes(head, 'privacy.html');
-  hold(approval.commit === reviewBase && approval.file === 'privacy.html' && approval.bytes === privacy.length &&
-    approval.approved_sha256 === approvedPrivacySha && owner.retention?.public_privacy_sha256 === approvedPrivacySha &&
-    sha(privacy) === approvedPrivacySha && privacy.equals(sourceBytes(reviewBase, 'privacy.html')),
-  'recorded exact Privacy approval differs');
+  if (partnerLed) {
+    verifyPartnerPrivacy(privacy, await readJson(partnerLedPrivacyRecord).catch(() => null));
+    hold(sourceBytes(head, partnerLedPrivacyRecord).equals(await readFile(partnerLedPrivacyRecord)),
+      'partner-led Privacy approval must be committed');
+  } else {
+    const [approval, owner] = await Promise.all([readJson(privacyRecord), readJson(ownerRecord)]);
+    hold(approval.commit === reviewBase && approval.file === 'privacy.html' && approval.bytes === privacy.length &&
+      approval.approved_sha256 === approvedPrivacySha && owner.retention?.public_privacy_sha256 === approvedPrivacySha &&
+      sha(privacy) === approvedPrivacySha && privacy.equals(sourceBytes(reviewBase, 'privacy.html')),
+    'recorded exact Privacy approval differs');
+  }
   const files = {};
   const manifest = {};
   const bytes = new Map();
@@ -78,7 +103,7 @@ async function packageAssets(head) {
   return { files, manifest, bytes, sha256: fingerprint(files), release: JSON.parse(bytes.get('release.json')) };
 }
 
-export function verifyPolicy(liveHeaders, candidateHeaders) {
+export function verifyPolicy(liveHeaders, candidateHeaders, { preserveContact = false } = {}) {
   const security = new Set([
     'content-security-policy', 'cross-origin-opener-policy', 'permissions-policy', 'referrer-policy',
     'strict-transport-security', 'x-content-type-options', 'x-frame-options', 'x-permitted-cross-domain-policies',
@@ -90,14 +115,17 @@ export function verifyPolicy(liveHeaders, candidateHeaders) {
   const isSecurityRule = rule => security.has(rule.replace(/^!\s+/, '').split(':', 1)[0].trim().toLowerCase());
   const before = parse(liveHeaders).map(({ route, rules }) => ({ route, rules: rules.filter(isSecurityRule) })).filter(x => x.rules.length);
   const after = parse(candidateHeaders).map(({ route, rules }) => ({ route, rules: rules.filter(isSecurityRule) })).filter(x => x.rules.length);
-  hold(before.length === 1 && before[0].route === '/*', 'live static security baseline has unexpected overrides');
+  hold(before[0]?.route === '/*', 'live static security baseline has unexpected overrides');
   const current = before[0].rules.find(rule => rule.startsWith('Content-Security-Policy:'));
   hold(current?.includes("frame-ancestors 'none';") && current.includes("script-src 'self';") &&
     !current.includes('frame-src') && !current.includes('https://challenges.cloudflare.com'), 'live Content Security Policy has drifted');
   const scoped = current
     .replace("frame-ancestors 'none';", "frame-ancestors 'none'; frame-src https://challenges.cloudflare.com;")
     .replace("script-src 'self';", "script-src 'self' https://challenges.cloudflare.com;");
-  hold(isDeepStrictEqual(after, [...before, { route: '/contact', rules: ['! Content-Security-Policy', scoped] }]),
+  const standardRules = [before[0]];
+  const scopedRules = [...standardRules, { route: '/contact', rules: ['! Content-Security-Policy', scoped] }];
+  hold(isDeepStrictEqual(before, preserveContact ? scopedRules : standardRules), 'live static security baseline has unexpected overrides');
+  hold(isDeepStrictEqual(after, scopedRules),
     'security policy differs outside the approved contact-page exception');
   const policy = line => line.slice('Content-Security-Policy: '.length);
   return { standard: policy(current), contact: policy(scoped) };
@@ -161,24 +189,31 @@ async function verifyCandidate(workerRoot, baseline, previous, candidate, assets
   return { ...newContents, baseline_etag: previous.resources.script.etag, candidate_etag: candidate.resources.script.etag };
 }
 
-async function prepare(path) {
+async function prepare(path, releaseSchema = schema) {
   const head = revision();
-  const assets = await packageAssets(head);
+  const preserveContact = releaseSchema === partnerLedSchema;
+  const assets = await packageAssets(head, releaseSchema);
   const before = await capture();
   hold(before.state.latest_version_id === before.state.version_id, 'another Worker version is awaiting deployment');
   const liveAssets = before.version.resources.script_runtime.assets;
-  const policies = verifyPolicy(liveAssets.raw_headers, assets.bytes.get('_headers').toString());
+  const policies = verifyPolicy(liveAssets.raw_headers, assets.bytes.get('_headers').toString(), { preserveContact });
+  if (preserveContact) {
+    const withoutRelease = headers => headers.replace(/^  X-Neraium-Release: .*\n/m, '');
+    hold(withoutRelease(liveAssets.raw_headers) === withoutRelease(assets.bytes.get('_headers').toString()) &&
+      liveAssets.raw_redirects === assets.bytes.get('_redirects').toString(), 'live header or redirect controls differ');
+  }
   const rollbackHome = await fetchPublic('/');
   const rollbackHomeSha = sha(Buffer.from(await rollbackHome.arrayBuffer()));
   hold(rollbackHome.ok && rollbackHome.headers.get('content-security-policy') === policies.standard, 'serving security baseline differs');
   const beforeAssets = await readPublicAssets(assets);
-  hold((await fetchPublic('/contact')).headers.get('content-security-policy') === policies.standard, 'serving contact policy differs');
+  const contactBaseline = preserveContact ? policies.contact : policies.standard;
+  hold((await fetchPublic('/contact')).headers.get('content-security-policy') === contactBaseline, 'serving contact policy differs');
   const accountPath = await account();
   const workerRoot = accountPath + '/workers/website/versions';
   await inspectVersionedModules(workerRoot, before.state.version_id, liveAssets);
   assertUnchanged(before.state, (await capture()).state);
   const plan = {
-    schema, head, prepared_at: new Date().toISOString(), baseline: before.state,
+    schema: releaseSchema, head, prepared_at: new Date().toISOString(), baseline: before.state,
     rollback_version: before.state.version_id, rollback_home_sha256: rollbackHomeSha,
     asset_sha256: assets.sha256, release: assets.release, files: assets.files, public_baseline: beforeAssets, policies,
     asset_controls_before: fingerprint({ headers: liveAssets.raw_headers, redirects: liveAssets.raw_redirects }),
@@ -191,7 +226,7 @@ async function prepare(path) {
 
 async function readPlan(path) {
   const { plan_sha256, ...plan } = await readJson(path);
-  hold(plan.schema === schema && plan.head === revision() && fingerprint(plan) === plan_sha256, 'plan differs from the reviewed candidate');
+  hold([schema, partnerLedSchema].includes(plan.schema) && plan.head === revision() && fingerprint(plan) === plan_sha256, 'plan differs from the reviewed candidate');
   return { ...plan, plan_sha256 };
 }
 
@@ -201,7 +236,7 @@ async function context(path, { checkApproval = true } = {}) {
     const approval = await readJson(path + '.approval.json').catch(() => null);
     verifyApproval(plan, approval);
   }
-  const assets = await packageAssets(plan.head);
+  const assets = await packageAssets(plan.head, plan.schema);
   hold(assets.sha256 === plan.asset_sha256 && isDeepStrictEqual(assets.files, plan.files), 'approved package bytes differ');
   const accountPath = await account();
   return {
@@ -217,7 +252,8 @@ async function upload(path) {
   assertUnchanged(plan.baseline, before.state);
   const liveAssets = before.version.resources.script_runtime.assets;
   hold(plan.asset_controls_before === fingerprint({ headers: liveAssets.raw_headers, redirects: liveAssets.raw_redirects }), 'live asset controls drifted');
-  hold(isDeepStrictEqual(plan.policies, verifyPolicy(liveAssets.raw_headers, assets.bytes.get('_headers').toString())), 'approved CSP differs');
+  const preserveContact = plan.schema === partnerLedSchema;
+  hold(isDeepStrictEqual(plan.policies, verifyPolicy(liveAssets.raw_headers, assets.bytes.get('_headers').toString(), { preserveContact })), 'approved CSP differs');
   const receipt = { head: plan.head, asset_sha256: plan.asset_sha256, plan_sha256: plan.plan_sha256, rollback_version: plan.rollback_version, status: 'upload-starting' };
   await writeJson(receiptPath, receipt, true);
   const jwt = await uploadAssets(assets);
@@ -313,8 +349,8 @@ async function rollback(path) {
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   try {
     const [command, path, ...extra] = process.argv.slice(2);
-    const commands = { prepare, upload, promote, verify, rollback };
-    hold(path && !extra.length && Object.hasOwn(commands, command), 'usage: deploy-customer-site.mjs prepare|upload|promote|verify|rollback PLAN');
+    const commands = { prepare, 'prepare-partner-led': file => prepare(file, partnerLedSchema), upload, promote, verify, rollback };
+    hold(path && !extra.length && Object.hasOwn(commands, command), 'usage: deploy-customer-site.mjs prepare|prepare-partner-led|upload|promote|verify|rollback PLAN');
     await commands[command](path);
   } catch (error) {
     console.error(error.message);
