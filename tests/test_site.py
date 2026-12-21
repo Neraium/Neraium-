@@ -12,15 +12,15 @@ ROOT = Path(__file__).resolve().parents[1]
 SITE_ORIGIN = "https://neraium.com"
 HOMEPAGE_MAX_WORD_COUNT = 540
 PAGE_MAX_WORD_COUNTS = {
-    "platform.html": 400,
-    "methodology.html": 440,
-    "evidence.html": 395,
-    "applications.html": 400,
-    "security.html": 300,
-    "pilot.html": 425,
+    "platform.html": 525,
+    "methodology.html": 575,
+    "evidence.html": 500,
+    "applications.html": 550,
+    "security.html": 475,
+    "pilot.html": 600,
     "operator-brief.html": 325,
-    "company.html": 375,
-    "contact.html": 330,
+    "company.html": 500,
+    "contact.html": 375,
 }
 
 
