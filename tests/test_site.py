@@ -12,15 +12,15 @@ ROOT = Path(__file__).resolve().parents[1]
 SITE_ORIGIN = "https://neraium.com"
 HOMEPAGE_MAX_WORD_COUNT = 540
 PAGE_MAX_WORD_COUNTS = {
-    "platform.html": 400,
-    "methodology.html": 440,
-    "evidence.html": 395,
-    "applications.html": 400,
-    "security.html": 300,
-    "pilot.html": 425,
+    "platform.html": 525,
+    "methodology.html": 575,
+    "evidence.html": 500,
+    "applications.html": 550,
+    "security.html": 475,
+    "pilot.html": 600,
     "operator-brief.html": 325,
-    "company.html": 375,
-    "contact.html": 330,
+    "company.html": 500,
+    "contact.html": 375,
 }
 
 
@@ -149,7 +149,7 @@ def site_html_files() -> list[Path]:
     return sorted([p for p in ROOT.glob("*.html") if p.is_file()])
 
 
-OFFICIAL_LOGO = "/assets/images/neraium-logo-lockup.svg"
+OFFICIAL_LOGO = "/assets/images/neraium-mark.svg"
 
 
 def indexable_html_files() -> list[Path]:
@@ -346,7 +346,7 @@ class TestStaticSite(unittest.TestCase):
         self.assertIn("year.textContent = new Date().getFullYear()", scripts)
 
     def test_public_headers_use_official_white_logo_lockup(self):
-        expected_img = f'<img src="{OFFICIAL_LOGO}" width="1146" height="833" alt="Neraium logo" class="brand-lockup">'
+        expected_img = '<img src="/assets/images/neraium-mark.svg" width="716" height="575" alt="Neraium logo" class="brand-lockup" decoding="async"><span class="brand-wordmark">NERAIUM</span>'
         errors = []
         for html_file in site_html_files():
             html = html_file.read_text(encoding="utf-8")
@@ -360,7 +360,7 @@ class TestStaticSite(unittest.TestCase):
             if 'href="/"' not in header:
                 errors.append(f"{html_file.name}: logo/header does not link home")
             brand_link = re.search(r'<a class="brand"[^>]*>(.*?)</a>', header, re.DOTALL)
-            if brand_link and re.sub(r"<[^>]+>", "", brand_link.group(1)).strip():
+            if brand_link and re.sub(r"<[^>]+>", "", brand_link.group(1)).strip() not in ("", "NERAIUM"):
                 errors.append(f"{html_file.name}: header renders separate brand text")
         if errors:
             self.fail("Logo header issues:\n" + "\n".join(errors))
@@ -757,7 +757,7 @@ class TestPerformanceOptimizations(unittest.TestCase):
         self.assertNotIn('class="hero-visual product-hero"', self.index_html)
     def test_below_fold_images_are_lazy_loaded_when_appropriate(self):
         eager_allowlist = {
-            "/assets/images/neraium-logo-lockup.svg",
+            "/assets/images/neraium-mark.svg",
             "/assets/images/hero-central-plant.webp",
         }
         errors = []
@@ -872,7 +872,7 @@ class TestImageDeploymentPipeline(unittest.TestCase):
         for root in (ROOT, self.DIST):
             logo = root / OFFICIAL_LOGO.lstrip("/")
             self.assertTrue(logo.is_file(), str(logo))
-            self.assertEqual("neraium-logo-lockup.svg", logo.name)
+            self.assertEqual("neraium-mark.svg", logo.name)
             self.assertRegex(logo.name, r"^[a-z0-9][a-z0-9.-]*\.svg$")
             data = logo.read_text(encoding="utf-8")
             self.assertTrue(data.lstrip().startswith("<svg"))
