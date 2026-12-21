@@ -149,7 +149,7 @@ def site_html_files() -> list[Path]:
     return sorted([p for p in ROOT.glob("*.html") if p.is_file()])
 
 
-OFFICIAL_LOGO = "/assets/images/neraium-logo-lockup.svg"
+OFFICIAL_LOGO = "/assets/images/neraium-mark.svg"
 
 
 def indexable_html_files() -> list[Path]:
@@ -346,7 +346,7 @@ class TestStaticSite(unittest.TestCase):
         self.assertIn("year.textContent = new Date().getFullYear()", scripts)
 
     def test_public_headers_use_official_white_logo_lockup(self):
-        expected_img = '<img src="/assets/images/neraium-mark.svg" width="716" height="575" alt="Neraium logo" class="brand-lockup"><span class="brand-wordmark">NERAIUM</span>'
+        expected_img = '<img src="/assets/images/neraium-mark.svg" width="716" height="575" alt="Neraium logo" class="brand-lockup" decoding="async"><span class="brand-wordmark">NERAIUM</span>'
         errors = []
         for html_file in site_html_files():
             html = html_file.read_text(encoding="utf-8")
@@ -757,7 +757,7 @@ class TestPerformanceOptimizations(unittest.TestCase):
         self.assertNotIn('class="hero-visual product-hero"', self.index_html)
     def test_below_fold_images_are_lazy_loaded_when_appropriate(self):
         eager_allowlist = {
-            "/assets/images/neraium-logo-lockup.svg",
+            "/assets/images/neraium-mark.svg",
             "/assets/images/hero-central-plant.webp",
         }
         errors = []
@@ -872,7 +872,7 @@ class TestImageDeploymentPipeline(unittest.TestCase):
         for root in (ROOT, self.DIST):
             logo = root / OFFICIAL_LOGO.lstrip("/")
             self.assertTrue(logo.is_file(), str(logo))
-            self.assertEqual("neraium-logo-lockup.svg", logo.name)
+            self.assertEqual("neraium-mark.svg", logo.name)
             self.assertRegex(logo.name, r"^[a-z0-9][a-z0-9.-]*\.svg$")
             data = logo.read_text(encoding="utf-8")
             self.assertTrue(data.lstrip().startswith("<svg"))
