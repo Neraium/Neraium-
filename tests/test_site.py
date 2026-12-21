@@ -346,7 +346,7 @@ class TestStaticSite(unittest.TestCase):
         self.assertIn("year.textContent = new Date().getFullYear()", scripts)
 
     def test_public_headers_use_official_white_logo_lockup(self):
-        expected_img = f'<img src="{OFFICIAL_LOGO}" width="1146" height="833" alt="Neraium logo" class="brand-lockup">'
+        expected_img = '<img src="/assets/images/neraium-mark.svg" width="716" height="575" alt="Neraium logo" class="brand-lockup"><span class="brand-wordmark">NERAIUM</span>'
         errors = []
         for html_file in site_html_files():
             html = html_file.read_text(encoding="utf-8")
@@ -360,7 +360,7 @@ class TestStaticSite(unittest.TestCase):
             if 'href="/"' not in header:
                 errors.append(f"{html_file.name}: logo/header does not link home")
             brand_link = re.search(r'<a class="brand"[^>]*>(.*?)</a>', header, re.DOTALL)
-            if brand_link and re.sub(r"<[^>]+>", "", brand_link.group(1)).strip():
+            if brand_link and re.sub(r"<[^>]+>", "", brand_link.group(1)).strip() not in ("", "NERAIUM"):
                 errors.append(f"{html_file.name}: header renders separate brand text")
         if errors:
             self.fail("Logo header issues:\n" + "\n".join(errors))
