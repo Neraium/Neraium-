@@ -748,12 +748,12 @@ class TestPerformanceOptimizations(unittest.TestCase):
         cls.index_html = (ROOT / "index.html").read_text(encoding="utf-8")
 
     def test_home_hero_prioritizes_structured_proof_over_decorative_media(self):
-        self.assertIn('class="behavior-visual"', self.index_html)
+        self.assertIn('class="behavior-visual demo-plain"', self.index_html)
         self.assertIn('aria-labelledby="behavior-visual-title behavior-visual-caption"', self.index_html)
-        self.assertIn("Power relative to delivered flow", self.index_html)
+        self.assertIn("Same water moved. More electricity used.", self.index_html)
         self.assertNotIn("Inside limit", self.index_html)
-        self.assertIn("Persistent departure", self.index_html)
-        self.assertIn("Illustrative chilled-water example.", self.index_html)
+        self.assertIn("Electricity vs water moved", self.index_html)
+        self.assertIn("Example only.", self.index_html)
         self.assertNotIn('class="hero-visual product-hero"', self.index_html)
     def test_below_fold_images_are_lazy_loaded_when_appropriate(self):
         eager_allowlist = {
