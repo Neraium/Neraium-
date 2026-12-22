@@ -27,7 +27,51 @@
       </picture>
       <div class="container hero-grid">
         <div class="hero-copy"><p class="eyebrow">See Beyond the Signals.</p><h1>Infrastructure intelligence without boundaries.</h1><p class="lead">Start with as few as two related operational signals, without requiring historical data, and scale to every signal the system already generates. Neraium evaluates how signals behave together and surfaces qualified persistent changes with supporting evidence for earlier investigation.</p><div class="button-row"><a class="button primary" href="https://demo.neraium.com/">Explore the demo</a><a class="button secondary" href="/contact">Request a free historical evaluation</a></div><a class="text-link" href="#company-overview">Investor overview</a><ul class="boundary-list" aria-label="Operating boundaries"><li>Read-only</li><li>Outside the control path</li><li>No setpoint changes</li><li>Human review authoritative</li></ul></div>
-        <figure class="behavior-visual demo-plain" aria-labelledby="behavior-visual-title behavior-visual-caption"><header><div><span class="signal-id">ONE PUMP, FIVE SIGNALS</span><h2 id="behavior-visual-title">Same water moved. More electricity used.</h2><p class="demo-sub">Something changed, and Neraium caught it.</p></div><span class="visual-status">Worth a look</span></header><div class="trace-head" aria-hidden="true"><span></span><span class="trace-when"><i>Before</i><i>Now</i></span><span></span></div><ul class="signal-traces" aria-label="Five signals from one pump, before and now. Electricity used went up. Water moved, pressure, temperature difference, and valve position stayed the same."><li class="signal-trace changed"><span class="signal-name">Electricity used</span><svg viewBox="0 0 300 44" preserveAspectRatio="none" aria-hidden="true"><line class="trace-divider" x1="150" y1="2" x2="150" y2="42"/><polyline class="trace-line changed" points="0,30 40,28 80,31 120,29 150,30 175,16 210,14 250,15 300,13"/></svg><strong>Changed</strong></li><li class="signal-trace "><span class="signal-name">Water moved</span><svg viewBox="0 0 300 44" preserveAspectRatio="none" aria-hidden="true"><line class="trace-divider" x1="150" y1="2" x2="150" y2="42"/><polyline class="trace-line" points="0,24 40,20 80,25 120,21 150,23 190,20 230,24 270,21 300,23"/></svg><strong>Same</strong></li><li class="signal-trace "><span class="signal-name">Pressure</span><svg viewBox="0 0 300 44" preserveAspectRatio="none" aria-hidden="true"><line class="trace-divider" x1="150" y1="2" x2="150" y2="42"/><polyline class="trace-line" points="0,26 40,24 80,27 120,25 150,26 190,24 230,27 270,25 300,26"/></svg><strong>Same</strong></li><li class="signal-trace "><span class="signal-name">Temperature difference</span><svg viewBox="0 0 300 44" preserveAspectRatio="none" aria-hidden="true"><line class="trace-divider" x1="150" y1="2" x2="150" y2="42"/><polyline class="trace-line" points="0,22 40,25 80,21 120,24 150,22 190,25 230,21 270,24 300,22"/></svg><strong>Same</strong></li><li class="signal-trace "><span class="signal-name">Valve position</span><svg viewBox="0 0 300 44" preserveAspectRatio="none" aria-hidden="true"><line class="trace-divider" x1="150" y1="2" x2="150" y2="42"/><polyline class="trace-line" points="0,28 40,26 80,29 120,27 150,28 190,26 230,29 270,27 300,28"/></svg><strong>Same</strong></li></ul><ul class="relationship-rows plain-rows" aria-label="What changed"><li><span>Electricity vs water moved</span><strong class="rel-changed">Changed</strong></li><li><span>Pressure vs water moved</span><strong>Unchanged</strong></li><li><span>Temperature difference vs valve position</span><strong>Unchanged</strong></li></ul><figcaption id="behavior-visual-caption">Example only. Neraium watches how your signals behave together and shows you the change. Your team decides what it means.</figcaption></figure>
+        <figure class="behavior-visual demo-live" id="live-demo" data-phase="normal" aria-labelledby="behavior-visual-title behavior-visual-caption">
+          <header><div><span class="signal-id">One pump &middot; Six signals &middot; Live example</span><h2 id="behavior-visual-title">Watch one pump, six ways at once.</h2><p class="demo-sub">Neraium watches how the signals move together &mdash; not just whether one crosses a line.</p></div><span class="visual-status demo-status" id="demo-status">Running as usual</span></header>
+          <div class="demo-chips" role="group" aria-label="Highlight a signal and the signals it moves with">
+            <button type="button" class="demo-chip chip-0" data-signal="0" aria-pressed="false"><i aria-hidden="true"></i>Electricity</button>
+            <button type="button" class="demo-chip chip-1" data-signal="1" aria-pressed="false"><i aria-hidden="true"></i>Water moved</button>
+            <button type="button" class="demo-chip chip-2" data-signal="2" aria-pressed="false"><i aria-hidden="true"></i>Pressure</button>
+            <button type="button" class="demo-chip chip-3" data-signal="3" aria-pressed="false"><i aria-hidden="true"></i>Temperature difference</button>
+            <button type="button" class="demo-chip chip-4" data-signal="4" aria-pressed="false"><i aria-hidden="true"></i>Valve position</button>
+            <button type="button" class="demo-chip chip-5" data-signal="5" aria-pressed="false"><i aria-hidden="true"></i>Vibration</button>
+          </div>
+          <div class="demo-stage">
+            <canvas id="demo-canvas" role="img" aria-label="Live chart of six signals from one pump: electricity used, water moved, pressure, temperature difference, valve position and vibration, with lines linking the signals that move together. In this example electricity rises while the water moved stays the same.">Six live pump signals: electricity used, water moved, pressure, temperature difference, valve position and vibration. Electricity rises while water moved stays the same.</canvas>
+            <span class="demo-live-badge" aria-hidden="true"><i></i>Live</span>
+          </div>
+          <ol class="demo-steps" aria-label="What happens in this example">
+            <li data-step="normal" class="is-active"><i aria-hidden="true">1</i>Running as usual</li>
+            <li data-step="shift"><i aria-hidden="true">2</i>Something shifts</li>
+            <li data-step="found"><i aria-hidden="true">3</i>Neraium catches it</li>
+          </ol>
+          <div class="demo-finding">
+            <div class="demo-watching">
+              <span class="demo-tag">Neraium is watching</span>
+              <p>How electricity, water, pressure, temperature, valve and vibration move <strong>together</strong>&hellip;</p>
+              <p class="demo-watching-note">No single reading has to cross a limit for a change to matter.</p>
+            </div>
+            <div class="demo-found" aria-hidden="true">
+              <span class="demo-tag demo-tag-found">Neraium caught a change</span>
+              <h3>Same water moved. More electricity used.</h3>
+              <p><span id="demo-minutes">This started about 42 minutes ago</span> and kept happening &mdash; not a one-off spike. Worth a look.</p>
+              <ul class="demo-evidence">
+                <li><strong>+18%</strong><span>electricity used</span></li>
+                <li><strong>Same</strong><span>water moved</span></li>
+                <li><strong>Same</strong><span>other four signals</span></li>
+              </ul>
+            </div>
+          </div>
+          <p class="visually-hidden" id="demo-announcer" aria-live="polite"></p>
+          <div class="demo-controls">
+            <button type="button" class="demo-break" id="demo-break">Break something</button>
+            <button type="button" class="demo-replay" id="demo-replay">Replay</button>
+            <span class="demo-controls-note">Tap a signal above to see what it moves with.</span>
+          </div>
+          <figcaption id="behavior-visual-caption">Example only, sped up. Neraium shows you the change; your team decides what it means.</figcaption>
+          <noscript><p class="demo-noscript">Same water moved. More electricity used. In this example Neraium catches that change while pressure, temperature difference, valve position and vibration stay the same.</p></noscript>
+        </figure>
       </div>
     </section>
 
