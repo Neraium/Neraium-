@@ -125,37 +125,64 @@ select:focus-visible,
   position: sticky;
   top: 0;
   z-index: 50;
-  border-bottom: 1px solid rgba(20, 45, 80, .72);
-  background: rgba(2, 8, 20, .86);
-  backdrop-filter: blur(20px) saturate(130%);
+  border-bottom: 1px solid rgba(34, 211, 238, .16);
+  background: linear-gradient(180deg, rgba(7, 26, 48, .92), rgba(2, 8, 20, .88));
+  box-shadow: 0 12px 32px rgba(0, 0, 0, .28);
+  backdrop-filter: blur(20px) saturate(140%);
   transition: border-color 180ms ease, background-color 180ms ease;
 }
 
 .nav-shell {
-  min-height: 104px;
+  min-height: 80px;
   display: grid;
-  grid-template-columns: 140px 1fr auto auto;
+  grid-template-columns: auto 1fr auto auto;
   align-items: center;
-  gap: 1.5rem;
+  gap: 2rem;
 }
 
 .brand {
   display: flex;
   align-items: center;
-  gap: .65rem;
+  gap: .8rem;
+  padding-block: .5rem;
   text-decoration: none;
 }
 
 .brand img {
-  width: 58px;
+  width: 46px;
   height: auto;
+  flex: none;
+  filter: drop-shadow(0 0 10px rgba(34, 211, 238, .22));
+  transition: filter 180ms ease, transform 180ms ease;
+}
+
+.brand:hover img {
+  filter: drop-shadow(0 0 14px rgba(34, 211, 238, .38));
+  transform: translateY(-1px);
 }
 
 .brand-wordmark {
-  font-size: 1.35rem;
-  font-weight: 700;
-  letter-spacing: .32em;
-  color: var(--ink);
+  position: relative;
+  padding-bottom: .38rem;
+  font-size: 1.08rem;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: .3em;
+  margin-right: -.3em;
+  background: linear-gradient(90deg, #ffffff, #c9efff 72%, var(--cyan));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.brand-wordmark::after {
+  content: "";
+  position: absolute;
+  right: .3em;
+  bottom: 0;
+  left: 0;
+  height: 1px;
+  background: linear-gradient(90deg, var(--cyan), rgba(34, 211, 238, 0));
 }
 
 .nav {
@@ -2634,7 +2661,11 @@ p {
 }
 
 .footer strong {
-  letter-spacing: -.02em;
+  color: var(--ink);
+  font-size: .95rem;
+  font-weight: 800;
+  letter-spacing: .24em;
+  text-transform: uppercase;
 }
 
 .footer a {
@@ -2933,11 +2964,22 @@ p {
   }
 
   .nav-shell {
-    min-height: 124px;
+    min-height: 72px;
   }
 
   .brand {
-    width: 160px;
+    width: auto;
+    gap: .65rem;
+  }
+
+  .brand img {
+    width: 40px;
+  }
+
+  .brand-wordmark {
+    font-size: .95rem;
+    letter-spacing: .24em;
+    margin-right: -.24em;
   }
 
   .nav {
