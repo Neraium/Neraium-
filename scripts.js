@@ -54,6 +54,7 @@
   if (printButton) printButton.addEventListener('click', () => window.print());
 
   const form = document.getElementById('contact-form');
+    if (new URLSearchParams(location.search).get('intent') === 'partner') { const el = document.getElementById('intent'); if (el) el.value = 'Contractor partnership'; }
   const feedback = document.getElementById('form-feedback');
   if (form && feedback) {
     const clearPreparedRequest = () => {
@@ -94,7 +95,8 @@
       window.requestAnimationFrame(() => {
         try {
           const value = (id) => document.getElementById(id)?.value.trim() || '';
-          const body = [
+          const intent = value('intent') || 'Evaluation';
+          const body = [`Intent: ${intent}`,
             `Name: ${value('name')}`,
             `Work email: ${email}`,
             `Organization: ${value('organization')}`,
@@ -105,7 +107,7 @@
           ].filter(Boolean).join('\n\n');
           const emailLink = document.createElement('a');
           emailLink.className = 'button secondary prepared-email-link';
-          emailLink.href = `mailto:craig@neraium.com?subject=${encodeURIComponent('Neraium Historical Evaluation')}&body=${encodeURIComponent(body)}`;
+          emailLink.href = `mailto:craig@neraium.com?subject=${encodeURIComponent('Neraium ' + intent)}&body=${encodeURIComponent(body)}`;
           emailLink.textContent = 'Open the prepared email';
           const status = document.createElement('span');
           status.textContent = 'Your email draft is ready. Review it in your email application, then choose send.';

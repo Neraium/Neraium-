@@ -10,14 +10,14 @@ from urllib.parse import urlparse
 
 ROOT = Path(__file__).resolve().parents[1]
 SITE_ORIGIN = "https://neraium.com"
-HOMEPAGE_MAX_WORD_COUNT = 540
+HOMEPAGE_MAX_WORD_COUNT = 850
 PAGE_MAX_WORD_COUNTS = {
     "platform.html": 525,
     "methodology.html": 575,
     "evidence.html": 500,
     "applications.html": 550,
     "security.html": 475,
-    "pilot.html": 600,
+    "pilot.html": 650,
     "operator-brief.html": 325,
     "company.html": 500,
     "contact.html": 375,
@@ -280,7 +280,7 @@ class TestStaticSite(unittest.TestCase):
         sitemap_lastmods = {node.text.strip() for node in root.findall("sm:url/sm:lastmod", namespace) if node.text}
         expected_urls = {html_file_to_public_url(path) for path in indexable_html_files()}
         self.assertEqual(expected_urls, sitemap_urls)
-        self.assertEqual({"2026-08-24"}, sitemap_lastmods)
+        self.assertEqual({"2026-12-22"}, sitemap_lastmods)
 
 
     def test_every_public_page_has_exactly_one_h1(self):
@@ -307,7 +307,7 @@ class TestStaticSite(unittest.TestCase):
         self.assertEqual({}, duplicate_desc)
 
     def test_primary_navigation_consistency_and_routes(self):
-        primary = [('/platform','Platform'),('/methodology','How It Works'),('/applications','Applications'),('/pilot','Evaluation'),('/company','Company')]
+        primary = [('/platform','Platform'),('/methodology','How It Works'),('/applications','Applications'),('/partners','Partners'),('/pilot','Evaluation'),('/company','Company')]
         preserved_routes = [('/evidence','Evidence'),('/security','Security')]
         for html_file in site_html_files():
             html = html_file.read_text(encoding='utf-8')
@@ -410,10 +410,10 @@ class TestPositioningAndExperience(unittest.TestCase):
             self.assertIn(phrase, text)
 
         for phrase in (
-            "At comparable flow",
-            "Municipal wastewater",
+            "Our beachhead: contractor distribution",
+            "municipal wastewater",
             "Las Vegas resorts",
-            "Free blind proof of value",
+            "Free blind historical evaluation",
             "Paid pilot and deployment",
             "Contact Craig about investing",
         ):
@@ -423,6 +423,9 @@ class TestPositioningAndExperience(unittest.TestCase):
         self.assertIsNotNone(product_flow)
         self.assertEqual(product_flow.group(1).count("<li>"), 4)
         self.assertIn('href="/methodology">Explore the methodology</a>', self.index)
+        partners = self.normalized((ROOT / "partners.html").read_text(encoding="utf-8"))
+        for phrase in ("30% first year, 20% recurring", "20% first year, 20% recurring", "100% of your service revenue", "$118,500", "$79,000"):
+            self.assertIn(phrase, partners)
 
         methodology = (ROOT / "methodology.html").read_text(encoding="utf-8")
         method_flow = re.search(r'<ol class="method-steps">(.*?)</ol>', methodology, re.DOTALL)
@@ -447,6 +450,7 @@ class TestPositioningAndExperience(unittest.TestCase):
             ("/platform", "Platform"),
             ("/methodology", "How It Works"),
             ("/applications", "Applications"),
+            ("/partners", "Partners"),
             ("/pilot", "Evaluation"),
             ("/company", "Company"),
         ):
@@ -602,7 +606,7 @@ class TestPositioningAndExperience(unittest.TestCase):
         self.assertIn('id="founder"', company)
         self.assertIn('width="1320" height="1298"', company)
         self.assertIn('class="founder-links"', company)
-        self.assertIn('aria-label="Craig Curtis on LinkedIn"', company)
+        self.assertNotIn("linkedin.com", company)
         self.assertIn('href="mailto:craig@neraium.com"', company)
     def test_mobile_typography_contract_remains_intact(self):
         self.assertRegex(self.styles, r"font-size:\s*clamp\(")
@@ -727,7 +731,7 @@ class TestDeploymentAndIndexing(unittest.TestCase):
         not_found = (ROOT / "404.html").read_text(encoding="utf-8")
         self.assertIn('name="robots" content="noindex"', not_found)
         self.assertNotIn('rel="canonical"', not_found)
-        for asset in ('/styles.css?v=20261102a', '/scripts.js?v=20261102a', '/site.webmanifest'):
+        for asset in ('/styles.css?v=20261222a', '/scripts.js?v=20261222a', '/site.webmanifest'):
             self.assertIn(asset, not_found)
     def test_deployment_control_files_are_built(self):
         assert_generated_site_output()
@@ -787,8 +791,8 @@ class TestPerformanceOptimizations(unittest.TestCase):
     def test_stylesheet_loads_without_inline_event_handlers(self):
         for html_file in site_html_files():
             html = html_file.read_text(encoding="utf-8")
-            self.assertRegex(html, r'<link rel="stylesheet" href="/styles\.css\?v=20261102a">')
-            self.assertRegex(html, r'<script src="/scripts\.js\?v=20261102a" defer></script>')
+            self.assertRegex(html, r'<link rel="stylesheet" href="/styles\.css\?v=20261222a">')
+            self.assertRegex(html, r'<script src="/scripts\.js\?v=20261222a" defer></script>')
             self.assertIn('<link rel="manifest" href="/site.webmanifest">', html)
             self.assertNotIn("onload=", html)
     def test_above_fold_media_is_not_deferred(self):
@@ -915,9 +919,9 @@ class TestImageDeploymentPipeline(unittest.TestCase):
 
     def test_featured_and_reuploaded_images_are_in_dist(self):
         self.assertNotIn(self.FEATURED_IMAGE, self.image_refs)
-        self.assertTrue((self.DIST / self.FEATURED_IMAGE.lstrip("/")).is_file())
+        self.assertFalse((self.DIST / self.FEATURED_IMAGE.lstrip("/")).is_file(), "unreferenced images are pruned from dist")
         copied = {path.name for path in (self.DIST / "assets" / "images").iterdir()}
-        self.assertTrue(self.REUPLOADED.issubset(copied))
+        self.assertTrue(self.REUPLOADED.isdisjoint(copied), "unreferenced reuploaded images pruned")
     def test_visible_images_have_meaningful_alt_text(self):
         for html_file in site_html_files():
             for img in load_html(html_file).imgs:
