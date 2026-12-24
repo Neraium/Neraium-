@@ -2,10 +2,11 @@ import { expect, test, type Page } from '@playwright/test';
 import path from 'node:path';
 
 const publicPages = [
-  { path: '/', purpose: /Give operators time to plan their response/i, canonical: 'https://neraium.com/' },
+  { path: '/', purpose: /Every number can look normal\. The system can still be changing/i, canonical: 'https://neraium.com/' },
   { path: '/platform', purpose: /See when infrastructure starts behaving differently/i, canonical: 'https://neraium.com/platform' },
   { path: '/evidence', purpose: /What changed, what supports it/i, canonical: 'https://neraium.com/evidence' },
   { path: '/applications', purpose: /Practical questions for interconnected facility systems/i, canonical: 'https://neraium.com/applications' },
+  { path: '/partners', purpose: /You already service the system\. Bring the intelligence with you/i, canonical: 'https://neraium.com/partners' },
   { path: '/pilot', purpose: /Start with history/i, canonical: 'https://neraium.com/pilot' },
   { path: '/methodology', purpose: /Establish expected behavior/i, canonical: 'https://neraium.com/methodology' },
   { path: '/security', purpose: /Read-only by design/i, canonical: 'https://neraium.com/security' },
@@ -15,7 +16,7 @@ const publicPages = [
   { path: '/privacy', purpose: /Public inquiry, clearly bounded/i, canonical: 'https://neraium.com/privacy' },
 ] as const;
 
-const navLinks = ['Platform','How It Works','Applications','Evaluation','Company'] as const;
+const navLinks = ['Platform','How It Works','Applications','Partners','Evaluation','Company'] as const;
 
 async function openPrimaryNavigation(page: Page) {
   const toggle = page.locator('.nav-toggle');
@@ -74,7 +75,7 @@ for (const sitePage of publicPages) {
       await page.goto(sitePage.path, { waitUntil: 'networkidle' });
       const slug = sitePage.path.slice(1) || 'index';
       await page.screenshot({ path: path.join('playwright-screenshots', testInfo.project.name, `${slug}-full-page.png`), fullPage: true, animations: 'disabled' });
-      for (const [selector, name] of [['.hero, .page-hero','hero'],['#how-it-works','product-flow'],['#capabilities','capabilities'],['#method-concepts','method-concepts'],['#evidence','evidence'],['#evaluation','evaluation'],['#maintenance','operator-view'],['#security','security'],['#applications','applications'],['#founder','founder'],['#contact','contact']] as const) {
+      for (const [selector, name] of [['.hero, .page-hero','hero'],['#contractor-beachhead','contractor-beachhead'],['#problem','problem'],['#how-it-works','product-flow'],['#capabilities','capabilities'],['#method-concepts','method-concepts'],['#evidence','evidence'],['#evaluation','evaluation'],['#maintenance','operator-view'],['#security','security'],['#applications','applications'],['#founder','founder'],['#contact','contact']] as const) {
         const target = page.locator(selector).first();
         if (await target.count()) {
           await target.scrollIntoViewIfNeeded();
@@ -130,13 +131,17 @@ test('contact draft is cleared after edits, selection changes, and form reset', 
   await expect(page.locator('#form-feedback')).toBeEmpty();
 });
 
-test('homepage stays compact on phones with readable chart labels', async ({ page }) => {
+test('homepage stays compact on phones with a readable six-signal demo', async ({ page }) => {
   await page.goto('/');
-  const axes = page.locator('.chart-axis');
-  await expect(axes).toHaveCount(2);
-  for (const axis of await axes.all()) {
-    await expect(axis).toBeVisible();
-    expect(await axis.evaluate(element => parseFloat(getComputedStyle(element).fontSize))).toBeGreaterThanOrEqual(13);
+  const canvas = page.locator('#demo-canvas');
+  await expect(canvas).toBeVisible();
+  await expect(canvas).toHaveAttribute('aria-label', /six signals from one pump/i);
+  const canvasBox = await canvas.boundingBox();
+  expect(canvasBox?.height ?? 0).toBeGreaterThanOrEqual(300);
+  const chips = page.locator('.demo-chip');
+  await expect(chips).toHaveCount(6);
+  for (const label of ['Electricity', 'Water moved', 'Pressure', 'Temperature difference', 'Valve position', 'Vibration']) {
+    await expect(chips.filter({ hasText: label })).toBeVisible();
   }
   if ((page.viewportSize()?.width ?? 0) <= 430) {
     expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThan(6500);
@@ -179,7 +184,10 @@ test('header logo and controls stay proportionate and aligned across viewports',
   const toggle = page.locator('.nav-toggle');
   const viewport = page.viewportSize();
 
-  await expect(logo).toHaveAttribute('src', '/assets/images/neraium-logo-lockup.svg');
+  await expect(logo).toHaveAttribute('src', '/assets/images/neraium-mark.svg');
+  await expect(logo).toHaveAttribute('alt', 'Neraium logo');
+  await expect(page.locator('.brand-wordmark')).toHaveText('NERAIUM');
+  await expect(page.locator('.brand-wordmark')).toBeVisible();
   await expect.poll(() => logo.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0)).toBe(true);
 
   const headerBox = await header.boundingBox();
@@ -188,16 +196,18 @@ test('header logo and controls stay proportionate and aligned across viewports',
   expect(headerBox).not.toBeNull();
   expect(brandBox).not.toBeNull();
   expect(logoBox).not.toBeNull();
-  expect(logoBox?.width).toBe(brandBox?.width);
-  expect(logoBox?.height).toBe(brandBox?.height);
+  // Brand is mark + wordmark, so it is wider than the mark alone.
+  expect(brandBox?.width ?? 0).toBeGreaterThan(logoBox?.width ?? 0);
+  expect((logoBox?.width ?? 0) / (logoBox?.height ?? 1)).toBeCloseTo(716 / 575, 2);
 
   if ((viewport?.width ?? 0) <= 560) {
-    expect(headerBox?.height).toBeLessThanOrEqual(126);
-    expect(brandBox?.width).toBe(160);
-    expect(brandBox?.height).toBeCloseTo(160 * 833 / 1146, 0);
-    expect((logoBox?.width ?? 0) / (logoBox?.height ?? 1)).toBeCloseTo(1146 / 833, 2);
+    expect(headerBox?.height).toBeLessThanOrEqual(90);
+    expect(logoBox?.width).toBe(40);
+    expect(logoBox?.height).toBeCloseTo(40 * 575 / 716, 0);
   } else {
-    expect(brandBox?.width).toBe(128);
+    expect(headerBox?.height).toBeLessThanOrEqual(96);
+    expect(logoBox?.width).toBe(46);
+    expect(logoBox?.height).toBeCloseTo(46 * 575 / 716, 0);
   }
 
   if (await toggle.isVisible()) {
@@ -232,6 +242,11 @@ test('Cloudflare preview enforces clean routes, redirects, security headers, and
   const technical = await request.get('/technical', { maxRedirects: 0 });
   expect(technical.status()).toBe(301);
   expect(technical.headers().location).toBe('/applications');
+  const partners = await request.get('/partners');
+  expect(partners.status()).toBe(200);
+  const partnersLegacy = await request.get('/partners.html', { maxRedirects: 0 });
+  expect(partnersLegacy.status()).toBe(301);
+  expect(partnersLegacy.headers().location).toBe('/partners');
 
   const response = await page.goto('/definitely-missing/nested/page', { waitUntil: 'networkidle' });
   expect(response?.status()).toBe(404);

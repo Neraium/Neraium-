@@ -1,4 +1,4 @@
-import { cp, mkdir, rm, stat, lstat, readdir, readFile } from 'node:fs/promises';
+import { cp, mkdir, rm, stat, lstat, readdir, readFile, unlink } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 
@@ -17,6 +17,7 @@ const publicAssets = [
   'index.html',
   'methodology.html',
   'operator-brief.html',
+  'partners.html',
   'pilot.html',
   'platform.html',
   'privacy.html',
@@ -91,7 +92,8 @@ for (const asset of publicAssets) {
 }
 
 const referencedImages = new Set();
-for (const file of ['404.html', 'applications.html', 'company.html', 'contact.html', 'evidence.html', 'index.html', 'methodology.html', 'operator-brief.html', 'pilot.html', 'platform.html', 'privacy.html', 'security.html', 'site.webmanifest', 'styles.css', 'technical.html']) {
+for (const file of ['404.html', 'applications.html', 'company.html', 'contact.html', 'evidence.html', 'index.html', 'methodology.html', 'operator-brief.html', 'partners.html',
+  'partners.html', 'pilot.html', 'platform.html', 'privacy.html', 'security.html', 'site.webmanifest', 'styles.css', 'technical.html']) {
   const text = await readFile(file, 'utf8');
   for (const ref of collectReferencedImages(text)) referencedImages.add(ref);
 }
@@ -109,4 +111,10 @@ for (const ref of referencedImages) {
   if (!imageSignatures[ext](buffer)) throw new Error(`Invalid image signature: ${ref}`);
 }
 
+// Prune unreferenced images so deploys stay lean; favicons/manifest icons are referenced via manifest/head.
+const keep = new Set([...referencedImages].map((r) => r.slice(1)));
+for (const entry of await readdir(path.join(outputDir, imageDir))) {
+  const rel = path.posix.join('assets/images', entry);
+  if (!keep.has(rel) && !/^(favicon|apple-touch|android-chrome)/.test(entry)) await unlink(path.join(outputDir, rel));
+}
 console.log(`Copied ${publicAssets.length} public assets to ${outputDir}/ and validated ${referencedImages.size} image references.`);

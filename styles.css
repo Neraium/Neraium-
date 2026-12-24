@@ -169,7 +169,7 @@ select:focus-visible,
   line-height: 1;
   letter-spacing: .3em;
   margin-right: -.3em;
-  background: linear-gradient(90deg, #ffffff, #c9efff 72%, var(--cyan));
+  background: linear-gradient(90deg, var(--cyan), #c9efff 28%, #ffffff);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -3568,3 +3568,6 @@ p {
   .demo-live-badge i{animation:none}
   .demo-watching,.demo-found,.demo-break,.demo-replay{transition:none}
 }
+.contractor-strip{background:linear-gradient(135deg,rgba(34,211,238,.10),rgba(4,16,31,.2));border-block:1px solid rgba(34,211,238,.28)}
+.contractor-strip .section-head{margin-bottom:1rem}
+@media(max-width:900px){.nav{gap:.85rem}.nav a{font-size:.86rem}}
