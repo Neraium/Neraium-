@@ -792,7 +792,7 @@ class TestPerformanceOptimizations(unittest.TestCase):
         for html_file in site_html_files():
             html = html_file.read_text(encoding="utf-8")
             self.assertRegex(html, r'<link rel="stylesheet" href="/styles\.css\?v=20261229-polish">')
-            self.assertRegex(html, r'<script src="/scripts\.js\?v=20261229-polish" defer></script>')
+            self.assertRegex(html, r'<script src="/scripts\.js\?v=20261222a" defer></script>')
             self.assertIn('<link rel="manifest" href="/site.webmanifest">', html)
             self.assertNotIn("onload=", html)
     def test_above_fold_media_is_not_deferred(self):
