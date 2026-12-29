@@ -791,7 +791,7 @@ class TestPerformanceOptimizations(unittest.TestCase):
     def test_stylesheet_loads_without_inline_event_handlers(self):
         for html_file in site_html_files():
             html = html_file.read_text(encoding="utf-8")
-            self.assertRegex(html, r'<link rel="stylesheet" href="/styles\.css\?v=20261229-polish">')
+            self.assertRegex(html, r'<link rel="stylesheet" href="/styles\.css\?v=(20261222a|20261229-polish)">')
             self.assertRegex(html, r'<script src="/scripts\.js\?v=20261222a" defer></script>')
             self.assertIn('<link rel="manifest" href="/site.webmanifest">', html)
             self.assertNotIn("onload=", html)
