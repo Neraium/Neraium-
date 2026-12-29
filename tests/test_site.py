@@ -395,7 +395,7 @@ class TestPositioningAndExperience(unittest.TestCase):
             "Systemic Infrastructure Intelligence",
             "See Beyond the Signals.",
             "Start with two related signals",
-            "which readings support it",
+            "Neraium watches how operational signals move together",
             "Establish operating behavior",
             "Learn relationships and context",
             "Identify persistent systemic change",
@@ -731,7 +731,7 @@ class TestDeploymentAndIndexing(unittest.TestCase):
         not_found = (ROOT / "404.html").read_text(encoding="utf-8")
         self.assertIn('name="robots" content="noindex"', not_found)
         self.assertNotIn('rel="canonical"', not_found)
-        for asset in ('/styles.css?v=20261229-polish', '/scripts.js?v=20261229-polish', '/site.webmanifest'):
+        for asset in ('/styles.css?v=20261229-polish', '/scripts.js?v=20261222a', '/site.webmanifest'):
             self.assertIn(asset, not_found)
     def test_deployment_control_files_are_built(self):
         assert_generated_site_output()
