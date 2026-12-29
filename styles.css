@@ -3575,3 +3575,8 @@ p {
 /* 2026-12-29 polish pass */
 h1,h2{text-wrap:balance}.lead{text-wrap:pretty;max-width:38rem}.button{min-height:48px}.text-link{display:inline-flex;min-height:44px;align-items:center}.boundary-list li{white-space:nowrap}
 @media(max-width:640px){.hero-copy .button-row{display:grid;grid-template-columns:1fr}.hero-copy .button{width:100%;justify-content:center}.boundary-list{flex-wrap:wrap}.lead{font-size:1.05rem;line-height:1.65}}
+
+/* Mobile compaction: keep homepage under phone height budget */
+@media(max-width:640px){.home-page{--section:2rem}.home-page .section{padding-block:2rem}.home-page .section-head{margin-bottom:1.25rem}.home-page .site-footer{padding-block:2rem}}
+
+
