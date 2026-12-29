@@ -394,7 +394,7 @@ class TestPositioningAndExperience(unittest.TestCase):
         for phrase in (
             "Systemic Infrastructure Intelligence",
             "See Beyond the Signals.",
-            "Give operators time to plan their response.",
+            "Start with two related signals",
             "which readings support it.",
             "Establish operating behavior",
             "Learn relationships and context",
@@ -532,7 +532,7 @@ class TestPositioningAndExperience(unittest.TestCase):
         for phrase in (
             "No setpoint changes",
             "Human review authoritative",
-            "No live connection is required",
+            "no live connection is required",
         ):
             self.assertIn(phrase, homepage)
         for phrase in (
@@ -731,7 +731,7 @@ class TestDeploymentAndIndexing(unittest.TestCase):
         not_found = (ROOT / "404.html").read_text(encoding="utf-8")
         self.assertIn('name="robots" content="noindex"', not_found)
         self.assertNotIn('rel="canonical"', not_found)
-        for asset in ('/styles.css?v=20261222a', '/scripts.js?v=20261222a', '/site.webmanifest'):
+        for asset in ('/styles.css?v=20261229-polish', '/scripts.js?v=20261222a', '/site.webmanifest'):
             self.assertIn(asset, not_found)
     def test_deployment_control_files_are_built(self):
         assert_generated_site_output()
