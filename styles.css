@@ -3571,3 +3571,7 @@ p {
 .contractor-strip{background:linear-gradient(135deg,rgba(34,211,238,.10),rgba(4,16,31,.2));border-block:1px solid rgba(34,211,238,.28)}
 .contractor-strip .section-head{margin-bottom:1rem}
 @media(max-width:900px){.nav{gap:.85rem}.nav a{font-size:.86rem}}
+
+/* 2026-12-29 polish pass */
+h1,h2{text-wrap:balance}.lead{text-wrap:pretty;max-width:38rem}.button{min-height:48px}.text-link{display:inline-flex;min-height:44px;align-items:center}.boundary-list li{white-space:nowrap}
+@media(max-width:640px){.hero-copy .button-row{display:grid;grid-template-columns:1fr}.hero-copy .button{width:100%;justify-content:center}.boundary-list{flex-wrap:wrap}.lead{font-size:1.05rem;line-height:1.65}}

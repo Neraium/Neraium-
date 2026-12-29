@@ -394,8 +394,8 @@ class TestPositioningAndExperience(unittest.TestCase):
         for phrase in (
             "Systemic Infrastructure Intelligence",
             "See Beyond the Signals.",
-            "Give operators time to plan their response.",
-            "which readings support it.",
+            "Start with two related signals",
+            "which readings support it",
             "Establish operating behavior",
             "Learn relationships and context",
             "Identify persistent systemic change",
@@ -532,7 +532,7 @@ class TestPositioningAndExperience(unittest.TestCase):
         for phrase in (
             "No setpoint changes",
             "Human review authoritative",
-            "No live connection is required",
+            "no live connection is required",
         ):
             self.assertIn(phrase, homepage)
         for phrase in (
@@ -731,7 +731,7 @@ class TestDeploymentAndIndexing(unittest.TestCase):
         not_found = (ROOT / "404.html").read_text(encoding="utf-8")
         self.assertIn('name="robots" content="noindex"', not_found)
         self.assertNotIn('rel="canonical"', not_found)
-        for asset in ('/styles.css?v=20261222a', '/scripts.js?v=20261222a', '/site.webmanifest'):
+        for asset in ('/styles.css?v=20261229-polish', '/scripts.js?v=20261229-polish', '/site.webmanifest'):
             self.assertIn(asset, not_found)
     def test_deployment_control_files_are_built(self):
         assert_generated_site_output()
@@ -791,8 +791,8 @@ class TestPerformanceOptimizations(unittest.TestCase):
     def test_stylesheet_loads_without_inline_event_handlers(self):
         for html_file in site_html_files():
             html = html_file.read_text(encoding="utf-8")
-            self.assertRegex(html, r'<link rel="stylesheet" href="/styles\.css\?v=20261222a">')
-            self.assertRegex(html, r'<script src="/scripts\.js\?v=20261222a" defer></script>')
+            self.assertRegex(html, r'<link rel="stylesheet" href="/styles\.css\?v=20261229-polish">')
+            self.assertRegex(html, r'<script src="/scripts\.js\?v=20261229-polish" defer></script>')
             self.assertIn('<link rel="manifest" href="/site.webmanifest">', html)
             self.assertNotIn("onload=", html)
     def test_above_fold_media_is_not_deferred(self):
